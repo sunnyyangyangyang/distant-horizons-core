@@ -490,7 +490,7 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 			this.queueThreadRunningRef.set(true); // don't run multiple threads at once
 			
 			// needs to be called outside the queue thread to prevent concurrency issues
-			ArrayList<QuadNode<LodRenderSection>> worldGenNodes = this.tickNodeHolder.getWorldGenNodesNearToFar(playerPos);
+			ArrayList<QuadNode<LodRenderSection>> worldGenNodes = this.tickNodeHolder.getWorldGenNodesNearToFar(CameraZoom.INSTANCE.getTargetBlockPos(playerPos));
 			
 			// running on a separate thread allows for faster loading
 			// of finished LODs
@@ -896,25 +896,7 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 		ArrayList<LodRenderSection> loadSectionList = new ArrayList<>(nodesNeedingLoading);
 		loadSectionList.sort((LodRenderSection a, LodRenderSection b) ->
 		{
-			// first time loads before reloads
-			boolean aIsReload = a.canRender();
-			boolean bIsReload = b.canRender();
-			if (aIsReload != bIsReload)
-			{
-				return aIsReload ? 1 : -1;
-			}
-			
-			// fill the world with the lowest detail LODs first (disabled in the rawvk near-first experiment)
-			if (!RAWVK_NEAR_FIRST_LOAD)
-			{
-				boolean aFillsWorld = (DhSectionPos.getDetailLevel(a.pos) >= this.treeRootDetailLevel - 1);
-				boolean bFillsWorld = (DhSectionPos.getDetailLevel(b.pos) >= this.treeRootDetailLevel - 1);
-				if (aFillsWorld != bFillsWorld)
-				{
-					return aFillsWorld ? -1 : 1;
-				}
-			}
-			
+
 			int aCenterBlockPosX = DhSectionPos.getCenterBlockPosX(a.pos);
 			int aCenterBlockPosZ = DhSectionPos.getCenterBlockPosZ(a.pos);
 			int bCenterBlockPosX = DhSectionPos.getCenterBlockPosX(b.pos);
@@ -956,8 +938,28 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 				}
 			}
 			
+			// first time loads before reloads
+			boolean aIsReload = a.canRender();
+			boolean bIsReload = b.canRender();
+			if (aIsReload != bIsReload)
+			{
+				return aIsReload ? 1 : -1;
+			}
+			
+			// fill the world with the lowest detail LODs first (disabled in the rawvk near-first experiment)
+			if (!RAWVK_NEAR_FIRST_LOAD)
+			{
+				boolean aFillsWorld = (DhSectionPos.getDetailLevel(a.pos) >= this.treeRootDetailLevel - 1);
+				boolean bFillsWorld = (DhSectionPos.getDetailLevel(b.pos) >= this.treeRootDetailLevel - 1);
+				if (aFillsWorld != bFillsWorld)
+				{
+					return aFillsWorld ? -1 : 1;
+				}
+			}
+			
 			// closer parents first so siblings load together (skipped in the rawvk near-first experiment)
 			if (!RAWVK_NEAR_FIRST_LOAD)
+			{
 			{
 				int aParentBlockDistance = DhSectionPos.getChebyshevSignedBlockDistance(aParentSectionPos, playerPos);
 				int bParentBlockDistance = DhSectionPos.getChebyshevSignedBlockDistance(bParentSectionPos, playerPos);
@@ -1015,12 +1017,13 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 	private void startQueuedRetrievalTasks(DhBlockPos2D playerPos)
 	{
 		// sort the nodes from nearest to farthest
+		DhBlockPos2D targetPos = CameraZoom.INSTANCE.getTargetBlockPos(playerPos);
 		this.sortedMissingPosList.clear();
 		this.sortedMissingPosList.addAll(this.missingGenerationPosSet);
 		this.sortedMissingPosList.sort((posA, posB) ->
 		{
-			int aDist = DhSectionPos.getManhattanBlockDistance(posA, playerPos);
-			int bDist = DhSectionPos.getManhattanBlockDistance(posB, playerPos);
+			int aDist = DhSectionPos.getManhattanBlockDistance(posA, targetPos);
+			int bDist = DhSectionPos.getManhattanBlockDistance(posB, targetPos);
 			return Integer.compare(aDist, bDist);
 		});
 		

@@ -5,6 +5,7 @@ import com.seibel.distanthorizons.api.objects.math.DhApiMat4f;
 import com.seibel.distanthorizons.core.api.internal.rendering.DhRenderState;
 import com.seibel.distanthorizons.core.config.Config;
 import com.seibel.distanthorizons.core.dependencyInjection.SingletonInjector;
+import com.seibel.distanthorizons.core.pos.blockPos.DhBlockPos2D;
 import com.seibel.distanthorizons.core.util.math.DhMat4f;
 import com.seibel.distanthorizons.core.util.math.DhVec3f;
 import com.seibel.distanthorizons.core.wrapperInterfaces.minecraft.IMinecraftRenderWrapper;
@@ -248,6 +249,17 @@ public class CameraZoom
 		this.crosshairTargetBlockPosX = renderParams.exactCameraPosition.x + (cameraOffsetX / cameraOffsetW);
 		this.crosshairTargetBlockPosZ = renderParams.exactCameraPosition.z + (cameraOffsetZ / cameraOffsetW);
 		this.hasCrosshairTarget = true;
+	}
+	/** Returns the crosshair target while zoomed in, otherwise the given position */
+	public DhBlockPos2D getTargetBlockPos(DhBlockPos2D playerPos)
+	{
+		if (this.magnification > NOT_ZOOMED_MAGNIFICATION
+			&& this.hasCrosshairTarget)
+		{
+			return new DhBlockPos2D((int) this.crosshairTargetBlockPosX, (int) this.crosshairTargetBlockPosZ);
+		}
+
+		return playerPos;
 	}
 	
 	//endregion
