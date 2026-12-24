@@ -44,12 +44,14 @@ import com.seibel.distanthorizons.core.render.renderer.DebugWireframeHandler;
 import com.seibel.distanthorizons.core.render.renderer.IDebugRenderable;
 import com.seibel.distanthorizons.core.dataObjects.render.bufferBuilding.LodBufferContainer;
 import com.seibel.distanthorizons.core.util.ExceptionUtil;
+import com.seibel.distanthorizons.core.util.FullDataPointUtil;
 import com.seibel.distanthorizons.core.util.LodUtil;
 import com.seibel.distanthorizons.core.util.objects.pooling.PhantomArrayList.PhantomArrayListCheckout;
 import com.seibel.distanthorizons.core.util.threading.PriorityTaskPicker;
 import com.seibel.distanthorizons.core.util.threading.ThreadPoolUtil;
 import com.seibel.distanthorizons.core.wrapperInterfaces.minecraft.IMinecraftClientWrapper;
 import com.seibel.distanthorizons.core.wrapperInterfaces.world.IClientLevelWrapper;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.WillNotClose;
@@ -104,6 +106,10 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 				+ " " + com.seibel.distanthorizons.core.dataObjects.transformers.FullDataToRenderDataTransformer.rawvkTransformTimingSummary() + ")";
 	}
 	private static String fmtMs(long ns, double count) { return String.format(java.util.Locale.ROOT, "%.2f", ns / 1_000_000.0 / count); }
+
+	/** the first 4 terrain column counts are for the child positions */
+	private static final int PARENT_COLUMN_COUNT_INDEX = 4;
+	private static final int TERRAIN_COLUMN_COUNT_LENGTH = 5;
 	
 	
 	
@@ -131,6 +137,11 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 	/** this reference is necessary so we can determine what VBO to render */
 	public volatile LodBufferContainer renderBufferContainer;
 	
+	/** how many columns have terrain in the uploaded buffers */
+	private volatile int[] terrainColumnCounts = new int[TERRAIN_COLUMN_COUNT_LENGTH];
+	/** the counts for the buffers that are being built */
+	private volatile int[] loadingTerrainColumnCounts;
+
 	
 	/** 
 	 * Encapsulates everything between pulling data from the database (including neighbors)
@@ -379,6 +390,10 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 				? this.fullDataSourceProvider.get(finalPos)
 				: this.fullDataSourceProvider.getAdjForDirection(finalPos, adjDirection))
 		{
+			if (direction == null && fullDataSource != null)
+			{
+				this.loadingTerrainColumnCounts = countTerrainColumns(fullDataSource);
+			}
 			if (RAWVK_LOAD_TIMING)
 			{
 				timingOpen = System.nanoTime();
@@ -402,6 +417,42 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 			LOGGER.error("Unexpected issue creating render data for pos: ["+DhSectionPos.toString(finalPos)+"], error: ["+e.getMessage()+"].", e);
 			return null;
 		}
+	}
+	/** Counts the columns with terrain for each child position and for the parent */
+	private static int[] countTerrainColumns(FullDataSourceV2 fullDataSource)
+	{
+		int[] columnCounts = new int[TERRAIN_COLUMN_COUNT_LENGTH];
+		int childWidth = FullDataSourceV2.WIDTH / 2;
+
+		for (int x = 0; x < FullDataSourceV2.WIDTH; x += 2)
+		{
+			for (int z = 0; z < FullDataSourceV2.WIDTH; z += 2)
+			{
+				int childIndex = (x / childWidth) + ((z / childWidth) * 2);
+				boolean parentColumnHasTerrain = false;
+
+				for (int columnX = x; columnX < x + 2; columnX++)
+				{
+					for (int columnZ = z; columnZ < z + 2; columnZ++)
+					{
+						LongArrayList column = fullDataSource.getColumnAtRelPos(columnX, columnZ);
+						if (!column.isEmpty()
+							&& column.getLong(0) != FullDataPointUtil.EMPTY_DATA_POINT)
+						{
+							columnCounts[childIndex]++;
+							parentColumnHasTerrain = true;
+						}
+					}
+				}
+
+				if (parentColumnHasTerrain)
+				{
+					columnCounts[PARENT_COLUMN_COUNT_INDEX]++;
+				}
+			}
+		}
+
+		return columnCounts;
 	}
 	/** Gets the render source diagonal from a sections position */
 	private ColumnRenderSource getDiagonalRenderSource(ColumnRenderSource thisRenderSource, EDhDirection northOrSouth, EDhDirection eastOrWest, AbstractDhApiRenderDefinition renderDefinition)
@@ -468,6 +519,10 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 			&& this.renderBufferContainer == null)
 		{
 			LodBufferContainer emptyContainer = LodBufferContainer.createEmptyUploaded(this.pos, this.clientLevelWrapper, vertexFormat);
+			if (this.loadingTerrainColumnCounts != null)
+			{
+				this.terrainColumnCounts = this.loadingTerrainColumnCounts;
+			}
 			this.renderBufferContainer = emptyContainer;
 			this.renderDataDirty = false;
 			return CompletableFuture.completedFuture(emptyContainer);
@@ -515,6 +570,7 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 				// close the old container
 				LodBufferContainer oldContainer = this.renderBufferContainer;
 				this.renderBufferContainer = bufferContainer.buffersUploaded ? bufferContainer : null;
+				this.terrainColumnCounts = this.loadingTerrainColumnCounts;
 				if (oldContainer != null)
 				{
 					oldContainer.close();
@@ -542,6 +598,12 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 	//region
 	
 	public boolean canRender() { return this.renderBufferContainer != null; }
+	/** Returns false if the parent has terrain this section is missing */
+	public boolean coversParentTerrain(LodRenderSection parentSection)
+	{
+		int childIndex = DhSectionPos.getChildIndexOfParent(this.pos);
+		return this.terrainColumnCounts[PARENT_COLUMN_COUNT_INDEX] >= parentSection.terrainColumnCounts[childIndex];
+	}
 	public boolean gpuUploadComplete() 
 	{ 
 		return this.renderBufferContainer != null
