@@ -614,6 +614,9 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 		byte expectedDetailLevel = this.calcExpectedDetailLevel(playerPos, quadNode.sectionPos);
 		expectedDetailLevel = (byte) Math.min(expectedDetailLevel, this.minRootRenderDetailLevel);
 		expectedDetailLevel += DhSectionPos.SECTION_MINIMUM_DETAIL_LEVEL;
+		// rawvk direct-fine experiment: do not load coarse ancestors inside the fine-detail region
+		boolean rawvkSkipCoarse = RAWVK_DIRECT_FINE_LOAD
+				&& DhSectionPos.getDetailLevel(quadNode.sectionPos) > expectedDetailLevel;
 		
 		// roots with too low detail are never drawn
 		boolean rootDetailTooLow = (quadNode == rootNode)
@@ -625,6 +628,7 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 			&& !parentNode.value.canRender();
 		
 		if (!rootDetailTooLow
+			&& !rawvkSkipCoarse
 			&& !renderSection.gpuUploadInProgress()
 			&& !renderSection.gpuUploadComplete())
 		{
