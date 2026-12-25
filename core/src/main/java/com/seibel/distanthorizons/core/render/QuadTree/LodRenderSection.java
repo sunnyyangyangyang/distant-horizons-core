@@ -57,6 +57,7 @@ import java.awt.*;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -68,6 +69,41 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 	private static final DhLogger LOGGER = new DhLoggerBuilder().build();
 	private static final IMinecraftClientWrapper MC = SingletonInjector.INSTANCE.get(IMinecraftClientWrapper.class);
 	private static final DebugWireframeHandler DEBUG_RENDERER = SingletonInjector.INSTANCE.get(DebugWireframeHandler.class);
+	private static final boolean RAWVK_LOAD_TIMING = Boolean.getBoolean("rawvk.loadTiming");
+	private static final AtomicLong RAWVK_LOAD_SECTIONS = new AtomicLong();
+	private static final AtomicLong RAWVK_LOAD_SOURCE_CALLS = new AtomicLong();
+	private static final AtomicLong RAWVK_LOAD_DB_NS = new AtomicLong();
+	private static final AtomicLong RAWVK_LOAD_TRANSFORM_NS = new AtomicLong();
+	private static final AtomicLong RAWVK_LOAD_BUILD_NS = new AtomicLong();
+	private static final AtomicLong RAWVK_LOAD_UPLOAD_NS = new AtomicLong();
+	private static final AtomicLong RAWVK_LOAD_CENTER_CALLS = new AtomicLong();
+	private static final AtomicLong RAWVK_LOAD_CENTER_DB_NS = new AtomicLong();
+	private static final AtomicLong RAWVK_LOAD_CENTER_TRANSFORM_NS = new AtomicLong();
+	private static final AtomicLong RAWVK_LOAD_ADJ_CALLS = new AtomicLong();
+	private static final AtomicLong RAWVK_LOAD_ADJ_DB_NS = new AtomicLong();
+	private static final AtomicLong RAWVK_LOAD_ADJ_TRANSFORM_NS = new AtomicLong();
+
+	/** RawVK experiment: aggregate section-load phase timings (enabled with -Drawvk.loadTiming=true). */
+	public static String rawvkLoadTimingSummary()
+	{
+		if (!RAWVK_LOAD_TIMING) { return null; }
+		long n = RAWVK_LOAD_SECTIONS.get();
+		long calls = RAWVK_LOAD_SOURCE_CALLS.get();
+		double denom = n > 0 ? (double) n : 1.0;
+		return "loadSections=" + n
+				+ " avgMs(total=" + fmtMs(RAWVK_LOAD_BUILD_NS.get() + RAWVK_LOAD_UPLOAD_NS.get(), denom)
+				+ " build=" + fmtMs(RAWVK_LOAD_BUILD_NS.get(), denom)
+				+ " db=" + fmtMs(RAWVK_LOAD_DB_NS.get(), denom)
+				+ " transform=" + fmtMs(RAWVK_LOAD_TRANSFORM_NS.get(), denom)
+				+ " upload=" + fmtMs(RAWVK_LOAD_UPLOAD_NS.get(), denom)
+				+ " sourcesPerSection=" + (n > 0 ? String.format(java.util.Locale.ROOT, "%.1f", (double) calls / denom) : "0")
+				+ " centerMs(db=" + fmtMs(RAWVK_LOAD_CENTER_DB_NS.get(), Math.max(1, RAWVK_LOAD_CENTER_CALLS.get()))
+				+ " transform=" + fmtMs(RAWVK_LOAD_CENTER_TRANSFORM_NS.get(), Math.max(1, RAWVK_LOAD_CENTER_CALLS.get())) + ")"
+				+ " adjMs(db=" + fmtMs(RAWVK_LOAD_ADJ_DB_NS.get(), Math.max(1, RAWVK_LOAD_ADJ_CALLS.get()))
+				+ " transform=" + fmtMs(RAWVK_LOAD_ADJ_TRANSFORM_NS.get(), Math.max(1, RAWVK_LOAD_ADJ_CALLS.get())) + ")"
+				+ " " + com.seibel.distanthorizons.core.dataObjects.transformers.FullDataToRenderDataTransformer.rawvkTransformTimingSummary() + ")";
+	}
+	private static String fmtMs(long ns, double count) { return String.format(java.util.Locale.ROOT, "%.2f", ns / 1_000_000.0 / count); }
 	
 	
 	
@@ -179,6 +215,7 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 			{
 				try
 				{
+					long timingStart = RAWVK_LOAD_TIMING ? System.nanoTime() : 0L;
 					// build LOD data on a DH thread
 					try (LodQuadBuilder lodQuadBuilder = this.getAndBuildRenderData())
 					{
@@ -186,6 +223,12 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 						{
 							future.complete(null);
 							return;
+						}
+						if (RAWVK_LOAD_TIMING)
+						{
+							long now = System.nanoTime();
+							RAWVK_LOAD_SECTIONS.incrementAndGet();
+							RAWVK_LOAD_BUILD_NS.addAndGet(now - timingStart);
 						}
 						
 						// 3 because that's generally the max needed
@@ -199,6 +242,7 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 						ArrayList<ByteBuffer> withoutSsaoBuffers = lodQuadBuilder.makeWithoutSsaoVertexBuffers(withoutSsaoCheckout);
 						
 						// uploading will primarily happen on the render thread
+						long uploadStart = RAWVK_LOAD_TIMING ? System.nanoTime() : 0L;
 						this.uploadToGpuAsync(future, opaqueBuffers, transparentBuffers, withoutSsaoBuffers, lodQuadBuilder.getVertexFormat())
 							// Join is used to prevent queuing up potentially thousands of
 							// upload tasks (each requiring their own staging buffer)
@@ -207,6 +251,10 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 							// but in James' testing CPU usage was still quite high
 							// so it shouldn't be a big speed loss for the lower memory cost.
 							.join();
+						if (RAWVK_LOAD_TIMING)
+						{
+							RAWVK_LOAD_UPLOAD_NS.addAndGet(System.nanoTime() - uploadStart);
+						}
 						{
 							opaqueCheckout.close();
 							transparentCheckout.close();
@@ -323,13 +371,30 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 		EDhDirection adjDirection = (direction == null) ? null : direction.opposite();
 		
 		
+		long timingStart = RAWVK_LOAD_TIMING ? System.nanoTime() : 0L;
+		long timingOpen = timingStart;
 		try (FullDataSourceV2 fullDataSource =
 			// no direction means get the center LOD		
 			(direction == null)
 				? this.fullDataSourceProvider.get(finalPos)
 				: this.fullDataSourceProvider.getAdjForDirection(finalPos, adjDirection))
 		{
+			if (RAWVK_LOAD_TIMING)
+			{
+				timingOpen = System.nanoTime();
+				RAWVK_LOAD_SOURCE_CALLS.incrementAndGet();
+				RAWVK_LOAD_DB_NS.addAndGet(timingOpen - timingStart);
+				if (direction == null) { RAWVK_LOAD_CENTER_CALLS.incrementAndGet(); RAWVK_LOAD_CENTER_DB_NS.addAndGet(timingOpen - timingStart); }
+				else { RAWVK_LOAD_ADJ_CALLS.incrementAndGet(); RAWVK_LOAD_ADJ_DB_NS.addAndGet(timingOpen - timingStart); }
+			}
 			ColumnRenderSource columnRenderSource = FullDataToRenderDataTransformer.transformFullDataToRenderSource(fullDataSource, this.clientLevelWrapper, renderDefinition, adjDirection);
+			if (RAWVK_LOAD_TIMING)
+			{
+				long t = System.nanoTime();
+				RAWVK_LOAD_TRANSFORM_NS.addAndGet(t - timingOpen);
+				if (direction == null) { RAWVK_LOAD_CENTER_TRANSFORM_NS.addAndGet(t - timingOpen); }
+				else { RAWVK_LOAD_ADJ_TRANSFORM_NS.addAndGet(t - timingOpen); }
+			}
 			return columnRenderSource;
 		}
 		catch (Exception e)

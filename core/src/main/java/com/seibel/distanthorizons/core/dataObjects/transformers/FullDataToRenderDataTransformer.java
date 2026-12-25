@@ -51,6 +51,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
 import java.util.function.LongPredicate;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Handles converting {@link FullDataSourceV2}'s to {@link ColumnRenderSource}.
@@ -63,6 +64,19 @@ public class FullDataToRenderDataTransformer
 	
 	private static final LongOpenHashSet BROKEN_POS_SET = new LongOpenHashSet();
 	private static final PhantomArrayListPool ARRAY_LIST_POOL = new PhantomArrayListPool("Data Transformer");
+	private static final boolean RAWVK_LOAD_TIMING = Boolean.getBoolean("rawvk.loadTiming");
+	private static final AtomicLong RAWVK_TRANSFORM_COLUMNS = new AtomicLong();
+	private static final AtomicLong RAWVK_TRANSFORM_VIEW_NS = new AtomicLong();
+	private static final AtomicLong RAWVK_TRANSFORM_TOP_NS = new AtomicLong();
+
+	public static String rawvkTransformTimingSummary()
+	{
+		if (!RAWVK_LOAD_TIMING) { return null; }
+		long cols = Math.max(1L, RAWVK_TRANSFORM_COLUMNS.get());
+		return "transformMsPerCol(view=" + String.format(java.util.Locale.ROOT, "%.3f", RAWVK_TRANSFORM_VIEW_NS.get() / 1e6 / cols)
+				+ " top=" + String.format(java.util.Locale.ROOT, "%.3f", RAWVK_TRANSFORM_TOP_NS.get() / 1e6 / cols)
+				+ " cols=" + RAWVK_TRANSFORM_COLUMNS.get() + ")";
+	}
 	
 	private static HashSet<IBlockStateWrapper> snowLayerBlockStates = null;
 	
@@ -268,6 +282,7 @@ public class FullDataToRenderDataTransformer
 			&& columnSource.columnDrawsModels(sourceRelX, sourceRelZ);
 		
 		int fullDataLength = fullDataColumn.size();
+		long timingStart = RAWVK_LOAD_TIMING ? System.nanoTime() : 0L;
 		if (fullDataLength <= columnArrayView.maxVerticalSliceCount)
 		{
 			// Directly use the arrayView since it fits.
@@ -295,8 +310,19 @@ public class FullDataToRenderDataTransformer
 			}
 			columnArrayView.changeVerticalSizeFrom(tempExpandingColumnView, reducingList, pointIsModel);
 		}
+		long timingAfterView = 0L;
+		if (RAWVK_LOAD_TIMING)
+		{
+			timingAfterView = System.nanoTime();
+			RAWVK_TRANSFORM_VIEW_NS.addAndGet(timingAfterView - timingStart);
+		}
 		
 		applyTopBlockData(levelWrapper, renderDefinition, modelsInThisColumn, fullDataSource, columnArrayView, fullDataColumn, columnSource, sourceRelX, sourceRelZ);
+		if (RAWVK_LOAD_TIMING)
+		{
+			RAWVK_TRANSFORM_TOP_NS.addAndGet(System.nanoTime() - timingAfterView);
+			RAWVK_TRANSFORM_COLUMNS.incrementAndGet();
+		}
 	}
 	
 	/**
