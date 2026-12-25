@@ -162,7 +162,7 @@ public class RenderDataPointReducingList extends AbstractPhantomArrayList
 		int arrayCapacity = (size << 1) - 1;
 		this.sortingArray = this.pooledArraysCheckout.getShortArray(0, arrayCapacity);
 		this.links = this.pooledArraysCheckout.getLongArray(0, arrayCapacity);
-		java.util.Arrays.fill(this.links.elements(), DEFAULT_LINKS);
+		java.util.Arrays.fill(this.links.elements(), 0, arrayCapacity, DEFAULT_LINKS);
 		this.data = this.pooledArraysCheckout.getLongArray(1, arrayCapacity);
 		this.isModelByIndex = this.pooledArraysCheckout.getByteArray(0, arrayCapacity);
 		

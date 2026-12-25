@@ -401,6 +401,39 @@ public class FullDataToRenderDataTransformer
 		}
 		return null;
 	}
+	/** Cached-palette variant used by the vertical reduction predicate. */
+	private static boolean usesModelAtY(TransformContext ctx, LongArrayList fullDataColumn, int blockY)
+	{
+		int low = 0;
+		int high = fullDataColumn.size() - 1;
+		while (low <= high)
+		{
+			int middle = (low + high) >>> 1;
+			long fullData = fullDataColumn.getLong(middle);
+			int bottomY = FullDataPointUtil.getBottomY(fullData);
+			if (blockY < bottomY)
+			{
+				low = middle + 1;
+			}
+			else if (blockY >= bottomY + FullDataPointUtil.getHeight(fullData))
+			{
+				high = middle - 1;
+			}
+			else
+			{
+				try
+				{
+					int id = FullDataPointUtil.getId(fullData);
+					return ctx.usesModelForId(id, ctx.blockById[id]);
+				}
+				catch (IndexOutOfBoundsException ignore)
+				{
+					return false;
+				}
+			}
+		}
+		return false;
+	}
 	
 	/** The brightest sky light from the see-through blocks next to this block */
 	private static int getSideSkyLight(FullDataSourceV2 fullDataSource, IBlockStateWrapper block, int blockX, int blockZ, int blockY)
@@ -482,11 +515,7 @@ public class FullDataToRenderDataTransformer
 			LongPredicate pointIsModel = (renderData) -> false;
 			if (modelsInThisColumn)
 			{
-				pointIsModel = (renderData) ->
-				{
-					IBlockStateWrapper block = getBlockAtY(fullDataSource, fullDataColumn, RenderDataPointUtil.getYMax(renderData) - 1);
-					return block != null && BlockRenderRegistry.usesModel(block);
-				};
+				pointIsModel = (renderData) -> usesModelAtY(ctx, fullDataColumn, RenderDataPointUtil.getYMax(renderData) - 1);
 			}
 			long resizeStart = RAWVK_LOAD_TIMING ? System.nanoTime() : 0L;
 			columnArrayView.changeVerticalSizeFrom(tempExpandingColumnView, reducingList, pointIsModel);
