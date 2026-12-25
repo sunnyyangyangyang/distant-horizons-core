@@ -72,9 +72,10 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 {
 	private static final DhLogger LOGGER = new DhLoggerBuilder().build();
 	// rawvk experiment: skip the coarse fill-world tie-break so near/finer sections queue first
-	private static final boolean RAWVK_NEAR_FIRST_LOAD = Boolean.getBoolean("rawvk.nearFirstLoad");
+	private static final boolean RAWVK_DIRECT_FINE_LOAD = !"false".equals(System.getProperty("rawvk.directFineLoad", "true"))
+			&& !"false".equals(System.getProperty("rawvk.terrain", "true"));
+	private static final boolean RAWVK_NEAR_FIRST_LOAD = RAWVK_DIRECT_FINE_LOAD || Boolean.getBoolean("rawvk.nearFirstLoad");
 	private static final boolean RAWVK_LOAD_DEBUG = Boolean.getBoolean("rawvk.loadDebug");
-	private static final boolean RAWVK_DIRECT_FINE_LOAD = Boolean.getBoolean("rawvk.directFineLoad");
 	private int rawvkLoadDebugLogged = 0;
 	
 	private static final DebugWireframeHandler DEBUG_RENDERER = SingletonInjector.INSTANCE.get(DebugWireframeHandler.class);
