@@ -71,6 +71,11 @@ import java.util.concurrent.locks.ReentrantLock;
 public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRenderable, IConfigListener, AutoCloseable
 {
 	private static final DhLogger LOGGER = new DhLoggerBuilder().build();
+	// rawvk experiment: skip the coarse fill-world tie-break so near/finer sections queue first
+	private static final boolean RAWVK_NEAR_FIRST_LOAD = Boolean.getBoolean("rawvk.nearFirstLoad");
+	private static final boolean RAWVK_LOAD_DEBUG = Boolean.getBoolean("rawvk.loadDebug");
+	private static final boolean RAWVK_DIRECT_FINE_LOAD = Boolean.getBoolean("rawvk.directFineLoad");
+	private int rawvkLoadDebugLogged = 0;
 	
 	private static final DebugWireframeHandler DEBUG_RENDERER = SingletonInjector.INSTANCE.get(DebugWireframeHandler.class);
 	
@@ -614,8 +619,8 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 		boolean rootDetailTooLow = (quadNode == rootNode)
 			&& DhSectionPos.getDetailLevel(quadNode.sectionPos) > expectedDetailLevel;
 		
-		// parents load first, except skipped roots
-		boolean waitingForParent = (parentNode != null)
+		// parents load first, except skipped roots (bypass in the rawvk direct-fine experiment)
+		boolean waitingForParent = !RAWVK_DIRECT_FINE_LOAD && (parentNode != null)
 			&& (parentNode != rootNode)
 			&& !parentNode.value.canRender();
 		
@@ -855,12 +860,15 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 				return aIsReload ? 1 : -1;
 			}
 			
-			// fill the world with the lowest detail LODs first
-			boolean aFillsWorld = (DhSectionPos.getDetailLevel(a.pos) >= this.treeRootDetailLevel - 1);
-			boolean bFillsWorld = (DhSectionPos.getDetailLevel(b.pos) >= this.treeRootDetailLevel - 1);
-			if (aFillsWorld != bFillsWorld)
+			// fill the world with the lowest detail LODs first (disabled in the rawvk near-first experiment)
+			if (!RAWVK_NEAR_FIRST_LOAD)
 			{
-				return aFillsWorld ? -1 : 1;
+				boolean aFillsWorld = (DhSectionPos.getDetailLevel(a.pos) >= this.treeRootDetailLevel - 1);
+				boolean bFillsWorld = (DhSectionPos.getDetailLevel(b.pos) >= this.treeRootDetailLevel - 1);
+				if (aFillsWorld != bFillsWorld)
+				{
+					return aFillsWorld ? -1 : 1;
+				}
 			}
 			
 			int aCenterBlockPosX = DhSectionPos.getCenterBlockPosX(a.pos);
@@ -904,12 +912,15 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 				}
 			}
 			
-			// closer parents first so siblings load together
-			int aParentBlockDistance = DhSectionPos.getChebyshevSignedBlockDistance(aParentSectionPos, playerPos);
-			int bParentBlockDistance = DhSectionPos.getChebyshevSignedBlockDistance(bParentSectionPos, playerPos);
-			if (aParentBlockDistance != bParentBlockDistance)
+			// closer parents first so siblings load together (skipped in the rawvk near-first experiment)
+			if (!RAWVK_NEAR_FIRST_LOAD)
 			{
-				return Integer.compare(aParentBlockDistance, bParentBlockDistance);
+				int aParentBlockDistance = DhSectionPos.getChebyshevSignedBlockDistance(aParentSectionPos, playerPos);
+				int bParentBlockDistance = DhSectionPos.getChebyshevSignedBlockDistance(bParentSectionPos, playerPos);
+				if (aParentBlockDistance != bParentBlockDistance)
+				{
+					return Integer.compare(aParentBlockDistance, bParentBlockDistance);
+				}
 			}
 			
 			double aBlockDistance = playerPos.dist(aCenterBlockPosX, aCenterBlockPosZ);
@@ -931,6 +942,15 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 				&& !renderSection.gpuUploadComplete()
 				&& renderSection.uploadRenderDataToGpuAsync())
 			{
+				if (RAWVK_LOAD_DEBUG && this.rawvkLoadDebugLogged < 40)
+				{
+					int cx = DhSectionPos.getCenterBlockPosX(renderSection.pos);
+					int cz = DhSectionPos.getCenterBlockPosZ(renderSection.pos);
+					LOGGER.info("[rawvk] load queue pos=" + DhSectionPos.toString(renderSection.pos)
+							+ " detail=" + DhSectionPos.getDetailLevel(renderSection.pos)
+							+ " dist=" + playerPos.dist(cx, cz));
+					this.rawvkLoadDebugLogged++;
+				}
 				queuedCount++;
 			}
 		}
