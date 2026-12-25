@@ -111,6 +111,17 @@ public class LodBufferContainer implements IDhApiTerrainBufferContainer, AutoClo
 		
 		this.uniformContainer = this.renderDef.createLodContainerUniformWrapper();
 	}
+	/** Creates an already-"uploaded" container with no GPU buffers (used when the GPU mesher owns the geometry). */
+	public static LodBufferContainer createEmptyUploaded(long pos, IClientLevelWrapper clientLevelWrapper, EDhApiTerrainVertexFormat vertexFormat)
+	{
+		DhBlockPos minCornerBlockPos = new DhBlockPos(
+			DhSectionPos.getMinCornerBlockX(pos),
+			clientLevelWrapper.getMinHeight(),
+			DhSectionPos.getMinCornerBlockZ(pos));
+		LodBufferContainer container = new LodBufferContainer(pos, minCornerBlockPos, vertexFormat);
+		container.buffersUploaded = true;
+		return container;
+	}
 	
 	//endregion
 	

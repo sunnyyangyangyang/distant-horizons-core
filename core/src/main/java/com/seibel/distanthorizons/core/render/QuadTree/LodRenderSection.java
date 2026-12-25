@@ -462,6 +462,16 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 		ArrayList<ByteBuffer> withoutSsaoBuffers,
 		EDhApiTerrainVertexFormat vertexFormat)
 	{
+		// Fast path: when the CPU mesh path produced no geometry (GPU mesh job owns it, or the section is empty)
+		// and there is no old container to retire, skip the render-thread upload/join round trip entirely.
+		if (opaqueBuffers.isEmpty() && transparentBuffers.isEmpty() && withoutSsaoBuffers.isEmpty()
+			&& this.renderBufferContainer == null)
+		{
+			LodBufferContainer emptyContainer = LodBufferContainer.createEmptyUploaded(this.pos, this.clientLevelWrapper, vertexFormat);
+			this.renderBufferContainer = emptyContainer;
+			this.renderDataDirty = false;
+			return CompletableFuture.completedFuture(emptyContainer);
+		}
 		CompletableFuture<LodBufferContainer> uploadFuture = LodBufferContainer.tryMakeAndUploadBuffersAsync(
 			this.pos, this.clientLevelWrapper, 
 			opaqueBuffers, 
