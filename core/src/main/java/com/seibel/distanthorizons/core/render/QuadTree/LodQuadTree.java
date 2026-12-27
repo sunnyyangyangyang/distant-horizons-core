@@ -339,7 +339,7 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 			LodUtil.assertTrue(rootNode != null, "All root nodes should have been created by this point.");
 			this.recursivelyUpdateRenderSectionNode(
 				playerPos, 
-				rootNode, null, rootNode, rootNode.sectionPos, false);
+				rootNode, null, rootNode, rootNode.sectionPos, false, false);
 		}
 		
 		//endregion
@@ -572,7 +572,8 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 		@Nullable QuadNode<LodRenderSection> parentNode, 
 		@Nullable QuadNode<LodRenderSection> quadNode, 
 		long sectionPos, // section pos is needed here since the quad node may be null
-		boolean coveredByBiggerNode
+		boolean coveredByBiggerNode,
+		boolean coveredByGeneratedNode
 		)
 	{
 		//=====================//
@@ -648,15 +649,26 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 		}
 		
 		
+		// don't load or generate anything sharper until this has terrain
+		if (coveredByBiggerNode
+			&& parentNode != null
+			&& this.isWaitingForTerrain(parentNode, quadNode))
+		{
+			this.tickNodeHolder.addHiddenWorldGenNode(quadNode);
+			this.tickNodeHolder.addDisableNode(quadNode);
+			return false;
+		}
+
+
 		if (DhSectionPos.getDetailLevel(quadNode.sectionPos) > expectedDetailLevel)
 		{
-			return this.onDetailLevelTooLow(playerPos, rootNode, quadNode, coveredByBiggerNode);
+			return this.onDetailLevelTooLow(playerPos, rootNode, quadNode, coveredByBiggerNode, coveredByGeneratedNode);
 		}
 		// the (expectedDetailLevel-1) fixes corners being cut out due to distance calculations using the LOD center 
 		else if (DhSectionPos.getDetailLevel(quadNode.sectionPos) == expectedDetailLevel 
 			|| DhSectionPos.getDetailLevel(quadNode.sectionPos) == expectedDetailLevel - 1)
 		{
-			return this.onDesiredDetailLevel(quadNode, parentNode);
+			return this.onDesiredDetailLevel(quadNode, parentNode, coveredByGeneratedNode);
 		}
 		else
 		{
@@ -668,7 +680,7 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 			// affects a thin shell of sections around the zoom cone.
 			if (CameraZoom.INSTANCE.magnification > CameraZoom.NOT_ZOOMED_MAGNIFICATION)
 			{
-				return this.onDesiredDetailLevel(quadNode, parentNode);
+				return this.onDesiredDetailLevel(quadNode, parentNode, coveredByGeneratedNode);
 			}
 			
 			throw new IllegalStateException("LodQuadTree shouldn't be updating renderSections below the expected detail level: [" + expectedDetailLevel + "].");
@@ -681,9 +693,13 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 		@NotNull DhBlockPos2D playerPos, 
 		@NotNull QuadNode<LodRenderSection> rootNode, 
 		@NotNull QuadNode<LodRenderSection> quadNode,
-		boolean coveredByBiggerNode)
+		boolean coveredByBiggerNode,
+		boolean coveredByGeneratedNode)
 	{
+		// areas that are already split don't go back to the bigger node
 		boolean childrenAreCovered = coveredByBiggerNode || quadNode.value.getRenderingEnabled();
+		boolean childrenAreCoveredByGenerated = coveredByGeneratedNode
+			|| (quadNode.value.getRenderingEnabled() && !quadNode.value.hasPlaceholders());
 
 		// recursively update each child node
 		int childNodeRenderCount = 0;
@@ -694,17 +710,9 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 			
 			boolean childCanRender = this.recursivelyUpdateRenderSectionNode(
 				playerPos,
-				rootNode, quadNode, childNode, childPos, childrenAreCovered);
+				rootNode, quadNode, childNode, childPos, childrenAreCovered, childrenAreCoveredByGenerated);
 
-			// the child may have just been created
-			childNode = quadNode.getChildByIndex(i);
-			// areas that are already split don't go back to the bigger node
-			if (childrenAreCovered
-				&& this.isWaitingForTerrain(quadNode, childNode))
-			{
-				this.tickNodeHolder.addHiddenWorldGenNode(childNode);
-			}
-			else if (childCanRender)
+			if (childCanRender)
 			{
 				// node can be rendered
 				childNodeRenderCount++;
@@ -745,8 +753,16 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 				this.tickNodeHolder.addDisableNode(quadNode);
 			}
 			
-			return nodeCanRender;
+			return nodeCanRender
+				&& !this.isWorsePlaceholder(quadNode, coveredByGeneratedNode);
 		}
+	}
+	/** Returns true if what's already drawn looks better than the given node */
+	private boolean isWorsePlaceholder(@NotNull QuadNode<LodRenderSection> quadNode, boolean coveredByGeneratedNode)
+	{
+		return coveredByGeneratedNode
+			&& quadNode.value.hasPlaceholders()
+			&& this.canGenerateSurface(quadNode.sectionPos);
 	}
 	/** Returns true if the child is missing terrain that can be generated */
 	private boolean isWaitingForTerrain(@NotNull QuadNode<LodRenderSection> parentNode, @NotNull QuadNode<LodRenderSection> childNode)
@@ -775,7 +791,8 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 	/** @return true if the node at this position has uploaded its render data */
 	private boolean onDesiredDetailLevel(
 		@NotNull QuadNode<LodRenderSection> quadNode,
-		@Nullable QuadNode<LodRenderSection> parentNode)
+		@Nullable QuadNode<LodRenderSection> parentNode,
+		boolean coveredByGeneratedNode)
 	{
 		// Skip sections that are out-of-bounds.
 		// If not done some sections will appear and/or generate 
@@ -788,6 +805,13 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 		if (quadNode.value != null 
 			&& quadNode.value.canRender())
 		{
+			if (this.isWorsePlaceholder(quadNode, coveredByGeneratedNode))
+			{
+				this.tickNodeHolder.addHiddenWorldGenNode(quadNode);
+				this.tickNodeHolder.addDisableNode(quadNode);
+				return false;
+			}
+
 			if (!this.tickNodeHolder.getEnabledNodes().contains(parentNode))
 			{
 				this.tickNodeHolder.addEnableDeleteChildrenNode(quadNode);

@@ -21,6 +21,7 @@ package com.seibel.distanthorizons.core.render.QuadTree;
 
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiTerrainVertexFormat;
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiTransparency;
+import com.seibel.distanthorizons.api.enums.worldGeneration.EDhApiWorldGenerationStep;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.AbstractDhApiRenderDefinition;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.IDhApiDebugWireframeRenderer;
 import com.seibel.distanthorizons.coreapi.DependencyInjection.OverrideInjector;
@@ -141,6 +142,11 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 	private volatile int[] terrainColumnCounts = new int[TERRAIN_COLUMN_COUNT_LENGTH];
 	/** the counts for the buffers that are being built */
 	private volatile int[] loadingTerrainColumnCounts;
+
+	/** if the uploaded buffers have columns that are waiting for world gen */
+	private volatile boolean hasPlaceholders = false;
+	/** same but for the buffers that are being built */
+	private volatile boolean loadingHasPlaceholders = false;
 
 	
 	/** 
@@ -393,6 +399,7 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 			if (direction == null && fullDataSource != null)
 			{
 				this.loadingTerrainColumnCounts = countTerrainColumns(fullDataSource);
+				this.loadingHasPlaceholders = fullDataSource.columnGenerationSteps.contains(EDhApiWorldGenerationStep.DOWN_SAMPLED.value);
 			}
 			if (RAWVK_LOAD_TIMING)
 			{
@@ -569,6 +576,7 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 				
 				// close the old container
 				LodBufferContainer oldContainer = this.renderBufferContainer;
+				this.hasPlaceholders = this.loadingHasPlaceholders;
 				this.renderBufferContainer = bufferContainer.buffersUploaded ? bufferContainer : null;
 				this.terrainColumnCounts = this.loadingTerrainColumnCounts;
 				if (oldContainer != null)
@@ -604,6 +612,7 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 		int childIndex = DhSectionPos.getChildIndexOfParent(this.pos);
 		return this.terrainColumnCounts[PARENT_COLUMN_COUNT_INDEX] >= parentSection.terrainColumnCounts[childIndex];
 	}
+	public boolean hasPlaceholders() { return this.hasPlaceholders; }
 	public boolean gpuUploadComplete() 
 	{ 
 		return this.renderBufferContainer != null
