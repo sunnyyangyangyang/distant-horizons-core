@@ -530,6 +530,7 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 			{
 				this.terrainColumnCounts = this.loadingTerrainColumnCounts;
 			}
+			this.hasPlaceholders = this.loadingHasPlaceholders;
 			this.renderBufferContainer = emptyContainer;
 			this.renderDataDirty = false;
 			return CompletableFuture.completedFuture(emptyContainer);

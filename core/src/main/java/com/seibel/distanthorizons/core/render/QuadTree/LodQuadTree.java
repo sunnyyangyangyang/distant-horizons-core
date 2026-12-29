@@ -984,7 +984,6 @@ public class LodQuadTree extends QuadTree<LodRenderSection> implements IDebugRen
 			// closer parents first so siblings load together (skipped in the rawvk near-first experiment)
 			if (!RAWVK_NEAR_FIRST_LOAD)
 			{
-			{
 				int aParentBlockDistance = DhSectionPos.getChebyshevSignedBlockDistance(aParentSectionPos, playerPos);
 				int bParentBlockDistance = DhSectionPos.getChebyshevSignedBlockDistance(bParentSectionPos, playerPos);
 				if (aParentBlockDistance != bParentBlockDistance)
