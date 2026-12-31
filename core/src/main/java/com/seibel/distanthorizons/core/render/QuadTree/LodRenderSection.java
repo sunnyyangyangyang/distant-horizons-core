@@ -85,6 +85,11 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 	private static final AtomicLong RAWVK_LOAD_ADJ_CALLS = new AtomicLong();
 	private static final AtomicLong RAWVK_LOAD_ADJ_DB_NS = new AtomicLong();
 	private static final AtomicLong RAWVK_LOAD_ADJ_TRANSFORM_NS = new AtomicLong();
+	private static final AtomicLong RAWVK_LOAD_COUNT_NS = new AtomicLong();
+	private static final AtomicLong RAWVK_LOAD_MAKE_QUAD_NS = new AtomicLong();
+	private static final AtomicLong RAWVK_LOAD_CPU_BUFS_NS = new AtomicLong();
+	private static final AtomicLong RAWVK_LOAD_TOTAL_NS = new AtomicLong();
+	private static final AtomicLong RAWVK_LOAD_DIAG_NS = new AtomicLong();
 
 	/** RawVK experiment: aggregate section-load phase timings (enabled with -Drawvk.loadTiming=true). */
 	public static String rawvkLoadTimingSummary()
@@ -94,10 +99,14 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 		long calls = RAWVK_LOAD_SOURCE_CALLS.get();
 		double denom = n > 0 ? (double) n : 1.0;
 		return "loadSections=" + n
-				+ " avgMs(total=" + fmtMs(RAWVK_LOAD_BUILD_NS.get() + RAWVK_LOAD_UPLOAD_NS.get(), denom)
+				+ " avgMs(total=" + fmtMs(RAWVK_LOAD_TOTAL_NS.get(), denom)
 				+ " build=" + fmtMs(RAWVK_LOAD_BUILD_NS.get(), denom)
 				+ " db=" + fmtMs(RAWVK_LOAD_DB_NS.get(), denom)
 				+ " transform=" + fmtMs(RAWVK_LOAD_TRANSFORM_NS.get(), denom)
+				+ " countCols=" + fmtMs(RAWVK_LOAD_COUNT_NS.get(), denom)
+				+ " diag=" + fmtMs(RAWVK_LOAD_DIAG_NS.get(), denom)
+				+ " makeQuad=" + fmtMs(RAWVK_LOAD_MAKE_QUAD_NS.get(), denom)
+				+ " cpuBufs=" + fmtMs(RAWVK_LOAD_CPU_BUFS_NS.get(), denom)
 				+ " upload=" + fmtMs(RAWVK_LOAD_UPLOAD_NS.get(), denom)
 				+ " sourcesPerSection=" + (n > 0 ? String.format(java.util.Locale.ROOT, "%.1f", (double) calls / denom) : "0")
 				+ " centerMs(db=" + fmtMs(RAWVK_LOAD_CENTER_DB_NS.get(), Math.max(1, RAWVK_LOAD_CENTER_CALLS.get()))
@@ -253,10 +262,12 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 						PhantomArrayListCheckout transparentCheckout = LodQuadBuilder.ARRAY_LIST_POOL.checkoutByteBuffers(3);
 						PhantomArrayListCheckout withoutSsaoCheckout = LodQuadBuilder.ARRAY_LIST_POOL.checkoutByteBuffers(3);
 						
+						long bufsStart = RAWVK_LOAD_TIMING ? System.nanoTime() : 0L;
 						// create CPU vertex buffers
 						ArrayList<ByteBuffer> opaqueBuffers = lodQuadBuilder.makeOpaqueVertexBuffers(opaqueCheckout);
 						ArrayList<ByteBuffer> transparentBuffers = lodQuadBuilder.makeTransparentVertexBuffers(transparentCheckout);
 						ArrayList<ByteBuffer> withoutSsaoBuffers = lodQuadBuilder.makeWithoutSsaoVertexBuffers(withoutSsaoCheckout);
+						if (RAWVK_LOAD_TIMING) { RAWVK_LOAD_CPU_BUFS_NS.addAndGet(System.nanoTime() - bufsStart); }
 						
 						// uploading will primarily happen on the render thread
 						long uploadStart = RAWVK_LOAD_TIMING ? System.nanoTime() : 0L;
@@ -279,6 +290,7 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 							
 							// the future is passed in separately (IE not using the local var) 
 							// to prevent any possible race condition null pointers
+							if (RAWVK_LOAD_TIMING) { RAWVK_LOAD_TOTAL_NS.addAndGet(System.nanoTime() - timingStart); }
 							future.complete(null);
 						}
 					}
@@ -358,7 +370,9 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 				
 				// the render sources are only needed by this synchronous method,
 				// then they can be closed
+				long makeQuadStart = RAWVK_LOAD_TIMING ? System.nanoTime() : 0L;
 				ColumnRenderBufferBuilder.makeLodRenderData(lodQuadBuilder, thisRenderSource, this.clientLevelWrapper, renderDefinition, adjacentRenderSections, diagonalRenderSections, adjIsSameDetailLevel);
+				if (RAWVK_LOAD_TIMING) { RAWVK_LOAD_MAKE_QUAD_NS.addAndGet(System.nanoTime() - makeQuadStart); }
 				return lodQuadBuilder;
 			}
 			catch (Exception e)
@@ -389,33 +403,35 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 		
 		
 		long timingStart = RAWVK_LOAD_TIMING ? System.nanoTime() : 0L;
-		long timingOpen = timingStart;
 		try (FullDataSourceV2 fullDataSource =
 			// no direction means get the center LOD		
 			(direction == null)
 				? this.fullDataSourceProvider.get(finalPos)
 				: this.fullDataSourceProvider.getAdjForDirection(finalPos, adjDirection))
 		{
-			if (direction == null && fullDataSource != null)
-			{
-				this.loadingTerrainColumnCounts = countTerrainColumns(fullDataSource);
-				this.loadingHasPlaceholders = fullDataSource.columnGenerationSteps.contains(EDhApiWorldGenerationStep.DOWN_SAMPLED.value);
-			}
 			if (RAWVK_LOAD_TIMING)
 			{
-				timingOpen = System.nanoTime();
+				long timingOpen = System.nanoTime();
 				RAWVK_LOAD_SOURCE_CALLS.incrementAndGet();
 				RAWVK_LOAD_DB_NS.addAndGet(timingOpen - timingStart);
 				if (direction == null) { RAWVK_LOAD_CENTER_CALLS.incrementAndGet(); RAWVK_LOAD_CENTER_DB_NS.addAndGet(timingOpen - timingStart); }
 				else { RAWVK_LOAD_ADJ_CALLS.incrementAndGet(); RAWVK_LOAD_ADJ_DB_NS.addAndGet(timingOpen - timingStart); }
 			}
+			if (direction == null && fullDataSource != null)
+			{
+				long countStart = RAWVK_LOAD_TIMING ? System.nanoTime() : 0L;
+				this.loadingTerrainColumnCounts = countTerrainColumns(fullDataSource);
+				this.loadingHasPlaceholders = fullDataSource.columnGenerationSteps.contains(EDhApiWorldGenerationStep.DOWN_SAMPLED.value);
+				if (RAWVK_LOAD_TIMING) { RAWVK_LOAD_COUNT_NS.addAndGet(System.nanoTime() - countStart); }
+			}
+			long timingTransformStart = RAWVK_LOAD_TIMING ? System.nanoTime() : 0L;
 			ColumnRenderSource columnRenderSource = FullDataToRenderDataTransformer.transformFullDataToRenderSource(fullDataSource, this.clientLevelWrapper, renderDefinition, adjDirection);
 			if (RAWVK_LOAD_TIMING)
 			{
 				long t = System.nanoTime();
-				RAWVK_LOAD_TRANSFORM_NS.addAndGet(t - timingOpen);
-				if (direction == null) { RAWVK_LOAD_CENTER_TRANSFORM_NS.addAndGet(t - timingOpen); }
-				else { RAWVK_LOAD_ADJ_TRANSFORM_NS.addAndGet(t - timingOpen); }
+				RAWVK_LOAD_TRANSFORM_NS.addAndGet(t - timingTransformStart);
+				if (direction == null) { RAWVK_LOAD_CENTER_TRANSFORM_NS.addAndGet(t - timingTransformStart); }
+				else { RAWVK_LOAD_ADJ_TRANSFORM_NS.addAndGet(t - timingTransformStart); }
 			}
 			return columnRenderSource;
 		}
@@ -520,12 +536,23 @@ public class LodRenderSection implements IDebugRenderable, AutoCloseable
 		ArrayList<ByteBuffer> withoutSsaoBuffers,
 		EDhApiTerrainVertexFormat vertexFormat)
 	{
-		// Fast path: when the CPU mesh path produced no geometry (GPU mesh job owns it, or the section is empty)
-		// and there is no old container to retire, skip the render-thread upload/join round trip entirely.
+		// Fast path: when the CPU mesh path produced no geometry (GPU mesh job owns it, or the section is empty),
+		// skip the render-thread upload/join round trip entirely. GPU-mesh reloads already have an empty
+		// container (vboBufferCount()==0); reuse it instead of replacing it via tryMakeAndUploadBuffersAsync.
 		if (opaqueBuffers.isEmpty() && transparentBuffers.isEmpty() && withoutSsaoBuffers.isEmpty()
-			&& this.renderBufferContainer == null)
+			&& (this.renderBufferContainer == null || this.renderBufferContainer.vboBufferCount() == 0))
 		{
-			LodBufferContainer emptyContainer = LodBufferContainer.createEmptyUploaded(this.pos, this.clientLevelWrapper, vertexFormat);
+			AbstractDhApiRenderDefinition renderDefinition = OverrideInjector.INSTANCE.get(AbstractDhApiRenderDefinition.class);
+			LodBufferContainer emptyContainer = this.renderBufferContainer;
+			if (emptyContainer != null && emptyContainer.isIncompatibleWith(renderDefinition))
+			{
+				emptyContainer.close();
+				emptyContainer = null;
+			}
+			if (emptyContainer == null)
+			{
+				emptyContainer = LodBufferContainer.createEmptyUploaded(this.pos, this.clientLevelWrapper, vertexFormat);
+			}
 			if (this.loadingTerrainColumnCounts != null)
 			{
 				this.terrainColumnCounts = this.loadingTerrainColumnCounts;

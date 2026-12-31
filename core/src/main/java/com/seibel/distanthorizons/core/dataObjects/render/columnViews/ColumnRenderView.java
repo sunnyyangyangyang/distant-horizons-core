@@ -236,6 +236,12 @@ public final class ColumnRenderView implements AutoCloseable
 		{
 			this.copyFrom(source, 0);
 		}
+		else if (this.subViewCount() == 1)
+		{
+			// Single-column views (the common section-transform resize case) can merge in place
+			// without pooling two temporary sub-views per column.
+			mergeMultiData(source, reducingList, isModel, this);
+		}
 		else
 		{
 			for (int i = 0; i < this.subViewCount(); i++)

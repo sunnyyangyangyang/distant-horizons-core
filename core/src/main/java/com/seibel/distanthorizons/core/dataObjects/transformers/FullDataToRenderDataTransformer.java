@@ -74,6 +74,9 @@ public class FullDataToRenderDataTransformer
 	private static final AtomicLong RAWVK_CTX_NS = new AtomicLong();
 	private static final AtomicLong RAWVK_CTX_SECTIONS = new AtomicLong();
 	private static final AtomicLong RAWVK_CTX_PALETTE_ENTRIES = new AtomicLong();
+	private static final AtomicLong RAWVK_TRANSFORM_TOTAL_NS = new AtomicLong();
+	private static final AtomicLong RAWVK_TRANSFORM_CALLS = new AtomicLong();
+	private static final AtomicLong RAWVK_TRANSFORM_POINTS = new AtomicLong();
 	private static final int F_AIR = 1;
 	private static final int F_SOLID = 2;
 	private static final int F_LIQUID = 4;
@@ -90,13 +93,25 @@ public class FullDataToRenderDataTransformer
 	{
 		if (!RAWVK_LOAD_TIMING) { return null; }
 		long cols = Math.max(1L, RAWVK_TRANSFORM_COLUMNS.get());
+		long pts = Math.max(1L, RAWVK_TRANSFORM_POINTS.get());
+		long calls = Math.max(1L, RAWVK_TRANSFORM_CALLS.get());
 		return "transformMsPerCol(view=" + String.format(java.util.Locale.ROOT, "%.3f", RAWVK_TRANSFORM_VIEW_NS.get() / 1e6 / cols)
 				+ " top=" + String.format(java.util.Locale.ROOT, "%.3f", RAWVK_TRANSFORM_TOP_NS.get() / 1e6 / cols)
 				+ " resize=" + String.format(java.util.Locale.ROOT, "%.3f", RAWVK_TRANSFORM_RESIZE_NS.get() / 1e6 / cols)
 				+ "(cols=" + RAWVK_TRANSFORM_RESIZE_COLS.get() + ")"
 				+ " ctxMsTotal=" + String.format(java.util.Locale.ROOT, "%.1f", RAWVK_CTX_NS.get() / 1e6)
 				+ " paletteAvg=" + (RAWVK_CTX_SECTIONS.get() > 0 ? RAWVK_CTX_PALETTE_ENTRIES.get() / RAWVK_CTX_SECTIONS.get() : 0)
-				+ " cols=" + RAWVK_TRANSFORM_COLUMNS.get() + ")";
+				+ " cols=" + RAWVK_TRANSFORM_COLUMNS.get()
+				+ " calls=" + RAWVK_TRANSFORM_CALLS.get()
+				+ " totMs=" + String.format(java.util.Locale.ROOT, "%.1f", RAWVK_TRANSFORM_TOTAL_NS.get() / 1e6)
+				+ " viewMs=" + String.format(java.util.Locale.ROOT, "%.1f", RAWVK_TRANSFORM_VIEW_NS.get() / 1e6)
+				+ " topMs=" + String.format(java.util.Locale.ROOT, "%.1f", RAWVK_TRANSFORM_TOP_NS.get() / 1e6)
+				+ " resizeMs=" + String.format(java.util.Locale.ROOT, "%.1f", RAWVK_TRANSFORM_RESIZE_NS.get() / 1e6)
+				+ " pts=" + RAWVK_TRANSFORM_POINTS.get()
+				+ " ptsPerCol=" + String.format(java.util.Locale.ROOT, "%.1f", (double) RAWVK_TRANSFORM_POINTS.get() / cols)
+				+ " viewNsPerPt=" + String.format(java.util.Locale.ROOT, "%.1f", RAWVK_TRANSFORM_VIEW_NS.get() / (double) pts)
+				+ " topNsPerPt=" + String.format(java.util.Locale.ROOT, "%.1f", RAWVK_TRANSFORM_TOP_NS.get() / (double) pts)
+				+ " ctxMsPerCall=" + String.format(java.util.Locale.ROOT, "%.3f", RAWVK_CTX_NS.get() / 1e6 / calls) + ")";
 	}
 	
 	private static HashSet<IBlockStateWrapper> snowLayerBlockStates = null;
@@ -284,7 +299,14 @@ public class FullDataToRenderDataTransformer
 		
 		try
 		{
-			return transformCompleteFullDataToColumnData(levelWrapper, renderDefinition, fullDataSource, adjDirection);
+			long timingStart = RAWVK_LOAD_TIMING ? System.nanoTime() : 0L;
+			ColumnRenderSource result = transformCompleteFullDataToColumnData(levelWrapper, renderDefinition, fullDataSource, adjDirection);
+			if (RAWVK_LOAD_TIMING)
+			{
+				RAWVK_TRANSFORM_TOTAL_NS.addAndGet(System.nanoTime() - timingStart);
+				RAWVK_TRANSFORM_CALLS.incrementAndGet();
+			}
+			return result;
 		}
 		catch (InterruptedException e)
 		{
@@ -495,6 +517,7 @@ public class FullDataToRenderDataTransformer
 			&& columnSource.columnDrawsModels(sourceRelX, sourceRelZ);
 		
 		int fullDataLength = fullDataColumn.size();
+		if (RAWVK_LOAD_TIMING) { RAWVK_TRANSFORM_POINTS.addAndGet(fullDataLength); }
 		long timingStart = RAWVK_LOAD_TIMING ? System.nanoTime() : 0L;
 		if (fullDataLength <= columnArrayView.maxVerticalSliceCount)
 		{
@@ -882,11 +905,10 @@ public class FullDataToRenderDataTransformer
 			// cave culling check //
 			//====================//
 			
-			// surface blocks replaced with water (seagrass) still tint the water they become
-			int replacedBlockColor = 0;
+			// Water-substitute blocks (seagrass/kelp) become plain water; their plant color is no
+			// longer blended into the water color (it caused classic green water patches in LODs).
 			if (replacedWithWater)
 			{
-				replacedBlockColor = rawvkGetBlockColor(ctx, levelWrapper, mutableBlockPos, biome, fullDataSource, block);
 				block = water;
 				blockCacheId = -1;
 				blockFlags = ctx.waterFlags;
@@ -979,10 +1001,8 @@ public class FullDataToRenderDataTransformer
 			boolean isWaterSurfaceReplacement = (blockFlags & F_WATER_SURFACE) != 0 && !drawnAsModel;
 			if (isSnowLayer || isWaterSurfaceReplacement)
 			{
-				int surfaceBlockColor = 0;
 				if (isWaterSurfaceReplacement)
 				{
-					surfaceBlockColor = rawvkGetBlockColor(ctx, levelWrapper, mutableBlockPos, biome, fullDataSource, block);
 					// replace the block with water
 					block = water;
 					blockCacheId = -1;
@@ -1008,9 +1028,9 @@ public class FullDataToRenderDataTransformer
 					}
 					else //if (isWaterSurfaceReplacement)
 					{
-						// tint the water below with the surface block (lilypads), but keep it see-through
+						// plain water color for the water below (no lily pad green tint)
 						int waterColor = rawvkGetBlockColor(ctx, levelWrapper, mutableBlockPos, biome, fullDataSource, block);
-						colorToApplyToNextBlock = tintWaterColor(waterColor, surfaceBlockColor);
+						colorToApplyToNextBlock = waterColor;
 					}
 				}
 			}
@@ -1070,10 +1090,6 @@ public class FullDataToRenderDataTransformer
 				// waterlogged models are drawn inside water
 				IBlockStateWrapper colorBlock = (drawnAsModel && (blockFlags & F_WATERLOGGED) != 0) ? water : block;
 				color = rawvkGetBlockColor(ctx, levelWrapper, mutableBlockPos, biome, fullDataSource, colorBlock);
-				if (replacedBlockColor != 0)
-				{
-					color = tintWaterColor(color, replacedBlockColor);
-				}
 				
 				// use the skylight override if present
 				if (skylightToApplyToNextBlock != -1)
@@ -1163,20 +1179,6 @@ public class FullDataToRenderDataTransformer
 		{
 			renderColumnData.set(0, RenderDataPointUtil.EMPTY_DATA);
 		}
-	}
-	
-	/** Mixes the block's color into the water's color, the water keeps its see-through alpha */
-	private static int tintWaterColor(int waterColor, int blockColor)
-	{
-		if (ColorUtil.getAlpha(blockColor) == 0)
-		{
-			return waterColor;
-		}
-		
-		return ColorUtil.argbToInt(ColorUtil.getAlpha(waterColor),
-			(ColorUtil.getRed(blockColor) + ColorUtil.getRed(waterColor)) / 2,
-			(ColorUtil.getGreen(blockColor) + ColorUtil.getGreen(waterColor)) / 2,
-			(ColorUtil.getBlue(blockColor) + ColorUtil.getBlue(waterColor)) / 2);
 	}
 	
 	/**

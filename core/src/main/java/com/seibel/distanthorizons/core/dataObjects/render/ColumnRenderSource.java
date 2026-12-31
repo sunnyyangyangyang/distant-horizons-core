@@ -30,6 +30,7 @@ import com.seibel.distanthorizons.core.util.objects.pooling.PhantomArrayList.Abs
 import com.seibel.distanthorizons.core.util.objects.pooling.PhantomArrayList.PhantomArrayListPool;
 import com.seibel.distanthorizons.core.pos.DhSectionPos;
 import com.seibel.distanthorizons.core.dataObjects.render.columnViews.ColumnRenderView;
+import com.seibel.distanthorizons.core.util.LodUtil;
 import com.seibel.distanthorizons.core.util.RenderDataPointUtil;
 import com.seibel.distanthorizons.core.util.RenderDataPointAttributeUtil;
 import com.seibel.distanthorizons.core.config.Config;
@@ -234,6 +235,41 @@ public class ColumnRenderSource extends AbstractPhantomArrayList
 	
 	public int getDataPointFluidAmount(int posX, int posZ, int verticalIndex)
 	{ return RenderDataPointAttributeUtil.getFluidAmount(this.attributeContainer, this.getAttributeOffset(posX, posZ, verticalIndex)); }
+	/**
+	 * Packs one column's GPU mesh job words into {@code out}: two longs per data point,
+	 * {@code [2i] = render data point}, {@code [2i+1] = blockId | (set/fluid/waterlogged word << 32)}.
+	 * Stops at the first empty or zero-height point (the job arena is zeroed and the shader stops there).
+	 * @return number of data points written
+	 */
+	public int packColumnJobWords(int posX, int posZ, int verticalSlices, int[] setIndexByPalette, long[] out)
+	{
+		int columnIndex = this.getColumnIndex(posX, posZ);
+		int dataIndex = columnIndex * this.maxVerticalSliceCount;
+		long[] data = this.renderDataContainer.elements();
+		byte[] attrs = this.attributeContainer.elements();
+		long[] paletteEntries = this.palette.elements();
+		int paletteSize = this.palette.size();
+		int paletteMapLen = (setIndexByPalette != null) ? setIndexByPalette.length : 0;
+		int count = 0;
+		for (int i = 0; i < verticalSlices; i++)
+		{
+			long point = data[dataIndex + i];
+			if (point == 0L || RenderDataPointUtil.hasZeroHeight(point)) { break; }
+			int attrIndex = (dataIndex + i) * RenderDataPointAttributeUtil.RECORD_SIZE_IN_BYTES;
+			int pal = ((attrs[attrIndex] & 0xFF) << 8) | (attrs[attrIndex + 1] & 0xFF);
+			int blockId = (pal < paletteSize) ? (int) (paletteEntries[pal] >> 16) : 0;
+			int setIdx = (pal < paletteMapLen) ? setIndexByPalette[pal] : 0xFFFF;
+			int fluidByte = attrs[attrIndex + 2];
+			boolean waterlogged = (fluidByte == 9);
+			int fluid = Math.min(fluidByte, LodUtil.MAX_FLUID_AMOUNT);
+			int word3 = (setIdx & 0xFFFF) | ((fluid & 0xF) << 16) | (waterlogged ? (1 << 20) : 0);
+			out[count * 2] = point;
+			out[count * 2 + 1] = (blockId & 0xFFFFFFFFL) | ((long) word3 << 32);
+			count++;
+		}
+		return count;
+	}
+
 	
 	public boolean isDataPointWaterlogged(int posX, int posZ, int verticalIndex)
 	{ return RenderDataPointAttributeUtil.isWaterlogged(this.attributeContainer, this.getAttributeOffset(posX, posZ, verticalIndex)); }
