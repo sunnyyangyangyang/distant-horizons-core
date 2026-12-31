@@ -592,7 +592,7 @@ public class ColumnRenderBufferBuilder
 	}
 	
 	/** applies the saturation and brightness settings */
-	static int applyColorSettings(int color, float saturationMultiplier, float brightnessMultiplier)
+	public static int applyColorSettings(int color, float saturationMultiplier, float brightnessMultiplier)
 	{
 		if (saturationMultiplier == 1.0 && brightnessMultiplier == 1.0)
 		{
