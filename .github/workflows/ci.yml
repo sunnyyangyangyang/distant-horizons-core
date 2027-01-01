@@ -1,0 +1,32 @@
+name: CI Checks
+
+on:
+  pull_request:
+    branches: [ experiment/rawvk-zoom-core-followups ]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install Checkstyle
+        shell: bash
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/checkstyle.jar" https://github.com/checkstyle/checkstyle/releases/download/checkstyle-14.6.0/checkstyle-14.6.0-all.jar
+          echo "4d412c8a0e3f20bd050ff7fa9e402ec18465daf7d67de5c466ddd9591e910891  $RUNNER_TEMP/checkstyle.jar" | sha256sum -c -
+      - name: Lint PR changes
+        shell: bash
+        env:
+          CHECKSTYLE_JAR: ${{ runner.temp }}/checkstyle.jar
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/ci/lint_pr.py
