@@ -53,7 +53,7 @@ public class CloudRenderHandler
 	private static final IMinecraftRenderWrapper MC_RENDER = SingletonInjector.INSTANCE.get(IMinecraftRenderWrapper.class);
 	private static final IDhApiCustomRenderObjectFactory GENERIC_OBJECT_FACTORY = SingletonInjector.INSTANCE.get(IDhApiCustomRenderObjectFactory.class);
 	
-	private static final String CLOUD_RESOURCE_TEXTURE_PATH = "assets/distanthorizons/textures/clouds.png";
+	private static final String CLOUD_RESOURCE_TEXTURE_PATH = "assets/rawvk/textures/clouds.png";
 	
 	private static final boolean DEBUG_BORDER_COLORS = false;
 	

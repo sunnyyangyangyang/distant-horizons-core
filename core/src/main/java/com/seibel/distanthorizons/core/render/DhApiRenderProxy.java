@@ -326,7 +326,7 @@ public class DhApiRenderProxy implements IDhApiRenderProxy
 	@Override
 	public float getNearClipPlaneDistanceInBlocks(float partialTicks) { return RenderUtil.getNearClipPlaneInBlocks(); }
 	
-	private static final String TERRAIN_DECODE_SHADER_PATH = "assets/distanthorizons/shaders/include/terrain_decode.glsl";
+	private static final String TERRAIN_DECODE_SHADER_PATH = "assets/rawvk/shaders/include/terrain_decode.glsl";
 	/** read once since the file never changes */
 	private static String terrainDecodeShaderSource = null;
 	@Override

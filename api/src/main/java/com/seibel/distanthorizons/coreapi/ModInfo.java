@@ -21,13 +21,15 @@ package com.seibel.distanthorizons.coreapi;
 
 /**
  * This file is similar to mcmod.info
- * and contains most meta-information related to Distant Horizons.
+ * and contains most meta-information related to RawVK.
  */
 public final class ModInfo
 {
-	public static final String ID = "distanthorizons";
+	public static final String ID = "rawvk";
 	
-	public static final String RESOURCE_NAMESPACE = "distant_horizons";
+	public static final String RESOURCE_NAMESPACE = "rawvk";
+	/** Translation keys keep the historical prefix for compatibility with the lang files. */
+	public static final String TRANSLATION_PREFIX = "distanthorizons";
 	public static final String DEDICATED_SERVER_INITIAL_PATH = "dedicated_server_initial";
 	
 	/** Incremented every time any packets are added, changed or removed, with a few exceptions. */
@@ -40,9 +42,9 @@ public final class ModInfo
 	public static final String WRAPPER_PACKET_PATH = "msg";
 	
 	/** The internal mod name */
-	public static final String NAME = "DistantHorizons";
+	public static final String NAME = "RawVK";
 	/** Human-readable version of NAME */
-	public static final String READABLE_NAME = "Distant Horizons";
+	public static final String READABLE_NAME = "RawVK";
 	public static final String VERSION = "3.4.2-dev";
 	/** Returns true if the current build is an unstable developer build, false otherwise. */
 	public static final boolean IS_DEV_BUILD = VERSION.toLowerCase().contains("dev");
@@ -58,7 +60,7 @@ public final class ModInfo
 	public static final int CONFIG_FILE_VERSION = 6;
 	
 	/** All DH owned threads should start with this string to allow for easier debugging and profiling. */
-	public static final String THREAD_NAME_PREFIX = "DH-";
+	public static final String THREAD_NAME_PREFIX = "RawVK-";
 	
 	
 	
