@@ -45,16 +45,17 @@ public final class ModInfo
 	public static final String NAME = "RawVK";
 	/** Human-readable version of NAME */
 	public static final String READABLE_NAME = "RawVK";
-	public static final String VERSION = "4.0.0";
+	/** Populated by the main repository build from gradle.properties (`mod_version`). */
+	public static final String VERSION = VersionInfo.MOD_VERSION;
 	/** Returns true if the current build is an unstable developer build, false otherwise. */
 	public static final boolean IS_DEV_BUILD = VERSION.toLowerCase().contains("dev");
 	
-	/** This version should only be updated when breaking changes are introduced to the DH API */
-	public static final int API_MAJOR_VERSION = 7;
-	/** This version should be updated whenever new methods are added to the DH API */
-	public static final int API_MINOR_VERSION = 4;
-	/** This version should be updated whenever non-breaking fixes are added to the DH API */
-	public static final int API_PATCH_VERSION = 0;
+	/** Bumped for breaking changes to the DH API; generated from the main repository's `api_version`. */
+	public static final int API_MAJOR_VERSION = VersionInfo.API_MAJOR_VERSION;
+	/** Bumped when new methods are added to the DH API; generated from the main repository's `api_version`. */
+	public static final int API_MINOR_VERSION = VersionInfo.API_MINOR_VERSION;
+	/** Bumped for non-breaking fixes to the DH API; generated from the main repository's `api_version`. */
+	public static final int API_PATCH_VERSION = VersionInfo.API_PATCH_VERSION;
 	
 	/** If the config file has an older version it'll be re-created from scratch. */
 	public static final int CONFIG_FILE_VERSION = 6;
