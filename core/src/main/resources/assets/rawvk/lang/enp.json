@@ -45,7 +45,7 @@
   "distanthorizons.config.client.advanced.logging": "Loggin'",
   "distanthorizons.config.client.advanced.graphics.quality": "Quality",
   "distanthorizons.config.client.advanced.graphics.quality.lodChunkRenderDistanceRadius": "LOD Chunk Render Distance Radius",
-  "distanthorizons.config.client.advanced.graphics.quality.lodChunkRenderDistanceRadius.@tooltip": "RawVK' render distance, measured in chunks. \n\nNote: this be a best effort number. \nTh' actual render distance may be above or below this number \ndepending on yer other graphic settings.",
+  "distanthorizons.config.client.advanced.graphics.quality.lodChunkRenderDistanceRadius.@tooltip": "RawVK's render distance, measured in chunks. \n\nNote: this be a best effort number. \nTh' actual render distance may be above or below this number \ndepending on yer other graphic settings.",
   "distanthorizons.config.client.advanced.graphics.quality.horizontalQuality": "LOD Dropoff Distance",
   "distanthorizons.config.client.advanced.graphics.quality.horizontalQuality.@tooltip": "This shows how far apart th' drops in LOD quality be. \n\nHigher settings will increase th' distance between drops \nbut will increase memory and GPU usage.",
   "distanthorizons.config.client.advanced.graphics.quality.maxHorizontalResolution": "Max Horizontal Resolution",

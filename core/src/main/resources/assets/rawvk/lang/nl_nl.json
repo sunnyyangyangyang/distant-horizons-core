@@ -45,7 +45,7 @@
   "distanthorizons.config.client.advanced.logging": "Loggen",
   "distanthorizons.config.client.advanced.graphics.quality": "Kwaliteit",
   "distanthorizons.config.client.advanced.graphics.quality.lodChunkRenderDistanceRadius": "LOD Chunk Renderafstand Radius",
-  "distanthorizons.config.client.advanced.graphics.quality.lodChunkRenderDistanceRadius.@tooltip": "RawVK' renderafstand, gemeten in chunks.\n\nOpmerking: dit nummer is een goeie gok.\nDe werkelijke renderafstand kan groter of lager zijn dan dit nummer\nafhankelijk van andere grafische instellingen.",
+  "distanthorizons.config.client.advanced.graphics.quality.lodChunkRenderDistanceRadius.@tooltip": "RawVK's renderafstand, gemeten in chunks.\n\nOpmerking: dit nummer is een goeie gok.\nDe werkelijke renderafstand kan groter of lager zijn dan dit nummer\nafhankelijk van andere grafische instellingen.",
   "distanthorizons.config.client.advanced.graphics.quality.horizontalQuality": "LOD Dropoff afstand",
   "distanthorizons.config.client.advanced.graphics.quality.horizontalQuality.@tooltip": "Dit geeft aan hoe ver van elkaar de stappen in LOD-kwaliteit zijn.\n\nHogere instellingen vergroten de afstand tussen LOD-kwaliteit stappen\nmaar verhogen het geheugen en GPU gebruik.",
   "distanthorizons.config.client.advanced.graphics.quality.maxHorizontalResolution": "Max Horizontale Resolutie",

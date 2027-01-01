@@ -31,7 +31,7 @@
   "distanthorizons.config.client.quickShowWorldGenProgress": "Nanitch LOD Gen/Import klatawa",
   "distanthorizons.config.client.quickShowWorldGenProgress.@tooltip": "Pose kloshe, klatawa kopa gen/import kopa illahee nanitch kopa screen pamene mitlite hyas.",
   "distanthorizons.config.client.qualityPresetSetting": "Kopa ubwino",
-  "distanthorizons.config.client.qualityPresetSetting.@tooltip": "Mamook and somay skookum rendering kopa RawVK' ubwino.\r\nKlatawa kopa okoke kopa kupeza GPU hyas skookum kupeza framerate mesachie.",
+  "distanthorizons.config.client.qualityPresetSetting.@tooltip": "Mamook and somay skookum rendering kopa RawVK's ubwino.\r\nKlatawa kopa okoke kopa kupeza GPU hyas skookum kupeza framerate mesachie.",
   "distanthorizons.config.client.threadPresetSetting": "CPU Load",
   "distanthorizons.config.client.threadPresetSetting.@tooltip": "Modifies how hyu threads RawVK use.\r\nIncreasing okoke setting increase Distant Generator speed pi LOD loading speed,\r\nbut also increase CPU/memory usage pi kopa introduce stuttering.\r\n\r\nZindikirani: Okoke CPU relative setting.\r\nShould put equal amount strain kopa 2 core CPU kopa 64 core CPU.",
   "distanthorizons.config.client.optionsButton": "Nanitch Batani kopa Zosankha",

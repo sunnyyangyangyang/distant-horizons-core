@@ -99,7 +99,7 @@ public class OverrideInjector implements IOverrideInjector<IDhApiOverrideable>
 				String packageName = dependencyImplementation.getClass().getPackage().getName();
 				if (!packageName.startsWith(this.corePackagePath))
 				{
-					throw new IllegalArgumentException("Only Distant Horizons internal objects can use the Override Priority [" + CORE_PRIORITY + "]. Please use a higher number.");
+					throw new IllegalArgumentException("Only RawVK internal objects can use the Override Priority [" + CORE_PRIORITY + "]. Please use a higher number.");
 				}
 			}
 			

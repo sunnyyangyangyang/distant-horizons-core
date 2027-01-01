@@ -45,7 +45,7 @@
   "distanthorizons.config.client.advanced.logging": "wuud cuttin",
   "distanthorizons.config.client.advanced.graphics.quality": "KAWAINES",
   "distanthorizons.config.client.advanced.graphics.quality.lodChunkRenderDistanceRadius": "LOD chunkz wender diztunce wadius",
-  "distanthorizons.config.client.advanced.graphics.quality.lodChunkRenderDistanceRadius.@tooltip": "RawVK' render distance, measured in chunks. \n\nNote: dis be best-effort numba. \nActual render distance may be higher or lower dan dis numba \ndependin' on ur other graphic settings.",
+  "distanthorizons.config.client.advanced.graphics.quality.lodChunkRenderDistanceRadius.@tooltip": "RawVK's render distance, measured in chunks. \n\nNote: dis be best-effort numba. \nActual render distance may be higher or lower dan dis numba \ndependin' on ur other graphic settings.",
   "distanthorizons.config.client.advanced.graphics.quality.horizontalQuality": "LOD byebye place",
   "distanthorizons.config.client.advanced.graphics.quality.horizontalQuality.@tooltip": "Dis indicates how far apart da drops in LOD quality ar. \n\nHigher settins make da drops farther apart\nbut use more memory an' GPU.",
   "distanthorizons.config.client.advanced.graphics.quality.maxHorizontalResolution": "mostest wide resolushenz",

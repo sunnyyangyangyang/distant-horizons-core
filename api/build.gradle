@@ -46,7 +46,7 @@ task createReleaseApiJar(type: ShadowJar) {
         }
     }
 
-    archiveFileName.set("DistantHorizonsApi-${rootProject.api_version}-combined.jar") // jar name
+    archiveFileName.set("${rootProject.api_name}-${rootProject.api_version}-combined.jar") // jar name
     destinationDirectory = file('build/libs/') // jar location
 
     // Set the input JAR files to be combined
@@ -111,8 +111,8 @@ javadoc {
 // set the jar name
 def configureJar = { task ->
     // outputs in the format:
-    // "DistantHorizonsApi-6.0.0.jar"
-    // "DistantHorizonsApi-6.0.0-sources.jar"
+    // "RawVKApi-6.0.0.jar"
+    // "RawVKApi-6.0.0-sources.jar"
     task.archiveBaseName = rootProject.api_name
     task.archiveVersion = rootProject.api_version
 }

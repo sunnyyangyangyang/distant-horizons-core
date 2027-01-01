@@ -77,11 +77,11 @@
   "distanthorizons.config.client.qualityPresetSetting":
     "Quality Preset",
   "distanthorizons.config.client.qualityPresetSetting.@tooltip":
-    "Modifies a number of graphical settings to quickly change RawVK' rendering quality. \n\nLower this setting if your GPU is at max usage or you are having framerate issues.",
+    "Modifies a number of graphical settings to quickly change RawVK's rendering quality. \n\nLower this setting if your GPU is at max usage or you are having framerate issues.",
   "distanthorizons.config.client.threadPresetSetting":
     "CPU Load",
   "distanthorizons.config.client.threadPresetSetting.@tooltip":
-    "Modifies how many threads RawVK' will use. \n\nIncreasing this setting will increase the Distant Generator's speed and LOD loading speed, \nbut will also increase CPU/memory usage and may introduce stuttering. \n\nNote: This is a CPU relative setting. \nIt should put an equal amount of strain on a 2 core CPU as a 64 core CPU.",
+    "Modifies how many threads RawVK's will use. \n\nIncreasing this setting will increase the Distant Generator's speed and LOD loading speed, \nbut will also increase CPU/memory usage and may introduce stuttering. \n\nNote: This is a CPU relative setting. \nIt should put an equal amount of strain on a 2 core CPU as a 64 core CPU.",
     
   "distanthorizons.config.client.optionsButton":
     "Show The Options Button",
@@ -114,7 +114,7 @@
   "distanthorizons.config.client.advanced.graphics.quality.lodChunkRenderDistanceRadius":
     "LOD Chunk Render Distance Radius",
   "distanthorizons.config.client.advanced.graphics.quality.lodChunkRenderDistanceRadius.@tooltip":
-    "RawVK' render distance, measured in chunks. \n\nNote: this is a best effort number. \nThe actual render distance may be above or below this number \ndepending on your other graphic settings.",
+    "RawVK's render distance, measured in chunks. \n\nNote: this is a best effort number. \nThe actual render distance may be above or below this number \ndepending on your other graphic settings.",
   "distanthorizons.config.client.advanced.graphics.quality.horizontalQuality":
     "LOD Dropoff Distance",
   "distanthorizons.config.client.advanced.graphics.quality.horizontalQuality.@tooltip":

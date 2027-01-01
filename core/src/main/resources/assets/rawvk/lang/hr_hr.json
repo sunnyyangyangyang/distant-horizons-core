@@ -33,7 +33,7 @@
   "distanthorizons.config.client.qualityPresetSetting": "Podešavanje Kvalitete",
   "distanthorizons.config.client.qualityPresetSetting.@tooltip": "Izmjenjuje broj grafičkih postavki da brzo promjeni Distant Horizon kvalitet crtanja.\n\nSmanjite ovu postavku ako je vaša grafička kartica na maksimalnoj opterećenosti ili ako imate problema sa framerate-om.",
   "distanthorizons.config.client.threadPresetSetting": "Opterećenje procesora",
-  "distanthorizons.config.client.threadPresetSetting.@tooltip": "Modificira broj niti koje će RawVK' koristiti.\n\nPovećanje ove postavke ubrzat će rad generatora udaljenih objekata i brzinu učitavanja LOD-a, ali će također povećati potrošnju procesora i radne memorije te može uzrokovati trzanje slike.\n\nNapomena: Ova je postavka relativna u odnosu na procesor. Trebala bi jednako opteretiti procesor s 2 jezgre kao i onaj sa 64 jezgre.",
+  "distanthorizons.config.client.threadPresetSetting.@tooltip": "Modificira broj niti koje će RawVK's koristiti.\n\nPovećanje ove postavke ubrzat će rad generatora udaljenih objekata i brzinu učitavanja LOD-a, ali će također povećati potrošnju procesora i radne memorije te može uzrokovati trzanje slike.\n\nNapomena: Ova je postavka relativna u odnosu na procesor. Trebala bi jednako opteretiti procesor s 2 jezgre kao i onaj sa 64 jezgre.",
   "distanthorizons.config.client.optionsButton": "Prikaži gumb za opcije",
   "distanthorizons.config.client.optionsButton.@tooltip": "Prikaži gumb za postavke lijevo od gumba za vidno polje",
   "distanthorizons.config.client.advanced": "Napredne opcije",

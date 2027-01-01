@@ -94,7 +94,7 @@ public class Config
 			.set(true)
 			.setAppearance(EConfigEntryAppearance.ONLY_IN_FILE)
 			.comment("" +
-				"Should Distant Horizon's config button appear in Minecraft's options screen next to the fov slider?")
+				"Should RawVK's config button appear in Minecraft's options screen next to the fov slider?")
 			.build();
 		
 		
