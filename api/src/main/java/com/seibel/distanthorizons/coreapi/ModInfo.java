@@ -45,7 +45,7 @@ public final class ModInfo
 	public static final String NAME = "RawVK";
 	/** Human-readable version of NAME */
 	public static final String READABLE_NAME = "RawVK";
-	public static final String VERSION = "3.4.2-dev";
+	public static final String VERSION = "4.0.0";
 	/** Returns true if the current build is an unstable developer build, false otherwise. */
 	public static final boolean IS_DEV_BUILD = VERSION.toLowerCase().contains("dev");
 	
