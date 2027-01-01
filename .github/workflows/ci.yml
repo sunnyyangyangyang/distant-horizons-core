@@ -2,7 +2,7 @@ name: CI Checks
 
 on:
   pull_request:
-    branches: [ experiment/rawvk-zoom-core-followups ]
+    branches: [ main ]
 
 permissions:
   contents: read
