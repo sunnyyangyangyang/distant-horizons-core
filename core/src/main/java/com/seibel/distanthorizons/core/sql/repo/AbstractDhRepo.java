@@ -156,7 +156,7 @@ public abstract class AbstractDhRepo<TKey, TDTO extends IBaseDTO<TKey>> implemen
 				{
 					// print a message to chat for people who don't know how to access the log
 					String message =
-						MinecraftTextFormat.DARK_RED + "Distant Horizons: File Path Length Issue." + MinecraftTextFormat.CLEAR_FORMATTING + "\n" +
+						MinecraftTextFormat.DARK_RED + "RawVK: File Path Length Issue." + MinecraftTextFormat.CLEAR_FORMATTING + "\n" +
 							"A file path was [" + databaseFilePath.length() + "] characters long. \n" +
 							"Windows only supports file paths up to 260 chars normally. \n" +
 							"Please enable long file paths in Windows. \n";

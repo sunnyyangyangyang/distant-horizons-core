@@ -92,8 +92,8 @@ public class DatabaseUpdater
 				{
 					// a dialog is important so the user doesn't think the game just locked up
 					minecraftClient.showDialog(
-						"Distant Horizons - Updating Database",
-						"Distant Horizons is updating its SQL databases. \nThis may take a while, please don't close the game.",
+						"RawVK - Updating Database",
+						"RawVK is updating its SQL databases. \nThis may take a while, please don't close the game.",
 						"ok", "info");
 				}
 			}

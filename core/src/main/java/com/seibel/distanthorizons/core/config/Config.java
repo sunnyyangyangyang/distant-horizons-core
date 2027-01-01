@@ -76,7 +76,7 @@ public class Config
 			.set(EDhApiThreadPreset.BALANCED) // the default value is set via the listener when accessed
 			.setAppearance(EConfigEntryAppearance.ONLY_IN_GUI)
 			.addListener(ThreadPresetConfigEventHandler.INSTANCE)
-			.comment("Modifies how many threads Distant Horizons will use. \n\n" +
+			.comment("Modifies how many threads RawVK will use. \n\n" +
 				"Increasing this setting will increase the Distant Generator's speed and LOD loading speed, \n" +
 				"but will also increase CPU/memory usage and may introduce stuttering. \n\n" +
 				"Note: This is a CPU relative setting. \n" +
@@ -327,7 +327,7 @@ public class Config
 					public static ConfigEntry<EDhApiMcRenderingFadeMode> vanillaFadeMode = new ConfigEntry.Builder<EDhApiMcRenderingFadeMode>()
 						.set(EDhApiMcRenderingFadeMode.DOUBLE_PASS)
 						.comment(""
-							+ "How should vanilla Minecraft fade into Distant Horizons LODs? \n"
+							+ "How should vanilla Minecraft fade into RawVK LODs? \n"
 							+ "\n"
 							+ EDhApiMcRenderingFadeMode.NONE + ": Fastest, there will be a pronounced border between DH and MC rendering. \n"
 							+ EDhApiMcRenderingFadeMode.SINGLE_PASS + ": Fades after MC's transparent pass, opaque blocks underwater won't be faded. \n"
@@ -810,7 +810,7 @@ public class Config
 					public static ConfigEntry<Float> overdrawPrevention = new ConfigEntry.Builder<Float>()
 						.setMinDefaultMax(-1.0f, -1.0f, 1.0f)
 						.comment(""
-							+ "Determines how far from the camera Distant Horizons will start rendering. \n"
+							+ "Determines how far from the camera RawVK will start rendering. \n"
 							+ "Measured as a percentage of the vanilla render distance.\n"
 							+ "\n"
 							+ "-1 = auto, overdraw will change based on the vanilla render distance.\n"
@@ -1471,12 +1471,12 @@ public class Config
 				.addListener(WorldGenPlanConfigEventHandler.INSTANCE)
 				.setShowEnumOptionFunc(WorldGenPlanConfigEventHandler.INSTANCE)
 				.comment(""
-					+ "Configuration for how Distant Horizons generates chunks outside the vanilla render distance. \n"
+					+ "Configuration for how RawVK generates chunks outside the vanilla render distance. \n"
 					+ "This setting doesn't change how Minecraft generates chunks \n"
-					+ "or how Distant Horizons will convert chunks to LODs within your vanilla render distance. \n"
+					+ "or how RawVK will convert chunks to LODs within your vanilla render distance. \n"
 					+ "\n"
 					+ "This setting may be overridden by the server when connected\n"
-					+ "to a Distant Horizons supported server.\n"
+					+ "to a RawVK supported server.\n"
 					+ "\n"
 					+ "\n"
 					+ EDhApiGeneratorPlan.SURFACE_THEN_CHUNKS + " \n"
@@ -1552,7 +1552,7 @@ public class Config
 				.set(true)
 				.comment(""
 					+ "If the Minecraft server thread is taking too long \n"
-					+ "Distant Horizons will pause world gen to reduce server stuttering/lag. \n"
+					+ "RawVK will pause world gen to reduce server stuttering/lag. \n"
 					+ "")
 				.build();
 			
@@ -1560,7 +1560,7 @@ public class Config
 				.set(true)
 				.comment(""
 					+ "If true and the player/camera is moving quickly \n"
-					+ "Distant Horizons will pause world gen to improve loading speed \n"
+					+ "RawVK will pause world gen to improve loading speed \n"
 					+ "and reduce CPU load. \n"
 					+ "")
 				.build();
@@ -1756,7 +1756,7 @@ public class Config
 					ThreadPresetConfigEventHandler.getDefaultThreadCount(),
 					Runtime.getRuntime().availableProcessors())
 				.comment(""
-					+ "How many threads should be used by Distant Horizons? \n"
+					+ "How many threads should be used by RawVK? \n"
 					+ "")
 				.build();
 			

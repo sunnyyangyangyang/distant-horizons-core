@@ -203,7 +203,7 @@ public class PhantomArrayListPool
 						{
 							lowMemoryWarningLogged = true;
 							
-							String message = MinecraftTextFormat.ORANGE + "Distant Horizons: Insufficient memory detected." + MinecraftTextFormat.CLEAR_FORMATTING + "\n" +
+							String message = MinecraftTextFormat.ORANGE + "RawVK: Insufficient memory detected." + MinecraftTextFormat.CLEAR_FORMATTING + "\n" +
 								"This may cause stuttering or crashing. \n" +
 								"Potential causes: \n" +
 								"1. your allocated memory isn't high enough \n" +

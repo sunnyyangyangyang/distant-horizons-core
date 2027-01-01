@@ -1,27 +1,21 @@
-# <img src="https://gitlab.com/distant-horizons-team/distant-horizons-core/-/raw/main/_Misc%20Files/logo%20files/new/SVG/Distant-Horizons-Core.svg" height="128px">
+# RawVK Core
 
-This repo is for the Distant Horizons mod.
-The purpose of this submodule is to isolate code that isn't tied to a specific version of minecraft. This prevents us from having duplicate code; reducing errors and helping us port to different versions faster and easier.
+This repository is the Minecraft-independent core/API submodule of [RawVK](https://github.com/sunnyyangyangyang/dh), a Vulkan-first fork of [Distant Horizons](https://gitlab.com/distant-horizons-team/distant-horizons) by James Seibel and contributors.
 
-Check out the mod's main GitLab page here:
-https://gitlab.com/distant-horizons-team/distant-horizons
+The purpose of this submodule is to isolate code that isn't tied to a specific Minecraft version. You shouldn't download this repo directly; it is included automatically as a submodule of the main project.
 
-## source code installation
-
-You shouldn't download this repo directly. 
-It should be automatically included when pulling the full mod.
-
+RawVK changes are licensed under GPL-3.0-only; upstream Distant Horizons code remains LGPL-3.0 as noted in the file headers. See `LICENSE.txt`, `LICENSE.LESSER.txt`, `LICENSE-LOGOS.txt`, and the main repository's `NOTICE`/`README`.
 
 ## Open Source Acknowledgements
 
-LZ4 for Java (data compression)\
+LZ4 for Java (data compression)  
 https://github.com/lz4/lz4-java
 
-NightConfig for Json & Toml (config handling)\
+NightConfig for JSON & TOML (config handling)  
 https://github.com/TheElectronWill/night-config
 
-SVG Salamander for SVG support (not being used atm)\
+SVG Salamander for SVG support (not currently used)  
 https://github.com/blackears/svgSalamander
 
-sqlite-jdbc\
+sqlite-jdbc  
 https://github.com/xerial/sqlite-jdbc

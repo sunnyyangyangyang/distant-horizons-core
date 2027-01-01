@@ -1,1 +1,6 @@
-Distant Horizons logos © 2024 by Pankakes are licensed under CC BY-SA 4.0 
+RawVK uses the Distant Horizons cube logo by Pankakes (© 2024 Pankakes),
+licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+
+The logo is used unmodified. Source:
+https://gitlab.com/distant-horizons-team/distant-horizons-core/-/tree/main/_Misc%20Files/logo%20files

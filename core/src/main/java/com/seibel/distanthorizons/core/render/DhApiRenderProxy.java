@@ -130,7 +130,7 @@ public class DhApiRenderProxy implements IDhApiRenderProxy
 		if (apiDef == null)
 		{
 			// The rendering API hasn't been set up yet
-			throw new IllegalStateException("Distant Horizons hasn't finished setup yet. No renderer has been set.");
+			throw new IllegalStateException("RawVK hasn't finished setup yet. No renderer has been set.");
 		}
 		
 		return apiDef.getRenderApi();
@@ -143,7 +143,7 @@ public class DhApiRenderProxy implements IDhApiRenderProxy
 		if (engine == null)
 		{
 			// The rendering API hasn't been set up yet
-			throw new IllegalStateException("Distant Horizons hasn't finished setup yet. No renderer has been set.");
+			throw new IllegalStateException("RawVK hasn't finished setup yet. No renderer has been set.");
 		}
 		
 		return engine;
@@ -156,7 +156,7 @@ public class DhApiRenderProxy implements IDhApiRenderProxy
 		if (apiDef == null)
 		{
 			// The rendering API hasn't been set up yet
-			throw new IllegalStateException("Distant Horizons hasn't finished setup yet. No renderer has been set.");
+			throw new IllegalStateException("RawVK hasn't finished setup yet. No renderer has been set.");
 		}
 		
 		return apiDef.isNativeRenderer();
@@ -169,7 +169,7 @@ public class DhApiRenderProxy implements IDhApiRenderProxy
 		if (apiDef == null)
 		{
 			// The rendering API hasn't been set up yet
-			throw new IllegalStateException("Distant Horizons hasn't finished setup yet. No renderer has been set.");
+			throw new IllegalStateException("RawVK hasn't finished setup yet. No renderer has been set.");
 		}
 		
 		return apiDef.getDepthRange();
@@ -181,7 +181,7 @@ public class DhApiRenderProxy implements IDhApiRenderProxy
 		if (apiDef == null)
 		{
 			// The rendering API hasn't been set up yet
-			throw new IllegalStateException("Distant Horizons hasn't finished setup yet. No renderer has been set.");
+			throw new IllegalStateException("RawVK hasn't finished setup yet. No renderer has been set.");
 		}
 		
 		return apiDef.getDepthDirection();

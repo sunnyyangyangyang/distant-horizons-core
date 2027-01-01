@@ -102,7 +102,7 @@ public class Initializer
 		}
 		catch (Throwable e)
 		{
-			MC_CLIENT.crashMinecraft("Distant Horizons critical setup error: One or more libraries are either in-accessible, corrupted, or overwritten by another mod. Error: [" + e.getMessage() + "].", e);
+			MC_CLIENT.crashMinecraft("RawVK critical setup error: One or more libraries are either in-accessible, corrupted, or overwritten by another mod. Error: [" + e.getMessage() + "].", e);
 		}
 		
 		//endregion
@@ -154,11 +154,11 @@ public class Initializer
 				System.setProperty("java.awt.headless", "false");
 				if (GraphicsEnvironment.isHeadless())
 				{
-					LOGGER.warn("Java.awt.headless is false. This means Distant Horizons can't display error and info dialog windows.");
+					LOGGER.warn("Java.awt.headless is false. This means RawVK can't display error and info dialog windows.");
 				}
 				else
 				{
-					LOGGER.info("Java.awt.headless set to true. Distant Horizons can correctly display error and info dialog windows.");
+					LOGGER.info("Java.awt.headless set to true. RawVK can correctly display error and info dialog windows.");
 				}
 			}
 		}
@@ -231,7 +231,7 @@ public class Initializer
 			
 			if (g1GcInUse)
 			{
-				String warningMessageHeader = "Distant Horizons: G1 Garbage collector detected.";
+				String warningMessageHeader = "RawVK: G1 Garbage collector detected.";
 				String warningMessageBody = 
 					"This can cause FPS stuttering. \n" +
 					"It's recommended to use a concurrent garbage collector \n" +
@@ -287,7 +287,7 @@ public class Initializer
 			
 			if (explicitGcDisabled)
 			{
-				String warningMessageHeader = "Distant Horizons: Explicit Garbage Collection Disabled.";
+				String warningMessageHeader = "RawVK: Explicit Garbage Collection Disabled.";
 				String warningMessageBody = 
 					"This can cause out of memory crashes. \n" +
 					"The reason explicit GC would be disabled is to prevent \n" +

@@ -169,7 +169,7 @@ public class RenderableBoxGroup
 		String[] splitResourceLocation =  resourceLocation.split(":");
 		if (splitResourceLocation.length != 2)
 		{
-			throw new IllegalArgumentException("Resource Location must be a string that's separated by a single colon, for example: [DistantHorizons:Beacons], your namespace ["+resourceLocation+"], contains ["+(splitResourceLocation.length-1)+"] colons.");
+			throw new IllegalArgumentException("Resource Location must be a string that's separated by a single colon, for example: [RawVK:Beacons], your namespace ["+resourceLocation+"], contains ["+(splitResourceLocation.length-1)+"] colons.");
 		}
 		
 		this.resourceLocationNamespace = splitResourceLocation[0];

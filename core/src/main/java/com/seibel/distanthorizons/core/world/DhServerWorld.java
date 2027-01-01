@@ -80,7 +80,7 @@ public class DhServerWorld extends AbstractDhServerWorld<DhServerLevel>
 					String cf = MinecraftTextFormat.CLEAR_FORMATTING;
 					
 					ClientApi.INSTANCE.queueSlowChatMessage(
-						r + "Distant Horizons: Server level loading failed." + cf + "\n" +
+						r + "RawVK: Server level loading failed." + cf + "\n" +
 						"Unable to load level ["+y+serverLevelWrapper.getDhIdentifier()+cf+"], LODs may not appear. See log for more information.\n" +
 						"");
 					
