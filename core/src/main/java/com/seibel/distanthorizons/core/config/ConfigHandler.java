@@ -29,6 +29,7 @@ import com.seibel.distanthorizons.coreapi.ModInfo;
 import com.seibel.distanthorizons.core.logging.DhLogger;
 
 import java.lang.reflect.Field;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 
@@ -131,10 +132,29 @@ public class ConfigHandler
 	/** Gets the default config path given a mod name */
 	private static Path getConfigPath()
 	{
-		return MC_SHARED
+		Path configDir = MC_SHARED
 				.getInstallationDirectory().toPath()
-				.resolve("config")
-				.resolve(ModInfo.NAME + ".toml");
+				.resolve("config");
+		Path configPath = configDir.resolve(ModInfo.NAME + ".toml");
+		if (!Files.exists(configPath))
+		{
+			// The mod was renamed from Distant Horizons to RawVK. Carry over the user's existing
+			// settings on first launch instead of generating a fresh default config.
+			Path legacyPath = configDir.resolve("DistantHorizons.toml");
+			if (Files.exists(legacyPath))
+			{
+				try
+				{
+					Files.copy(legacyPath, configPath);
+					LOGGER.info("Migrated legacy config file [" + legacyPath + "] to [" + configPath + "]");
+				}
+				catch (Exception e)
+				{
+					LOGGER.warn("Failed to migrate legacy config file [" + legacyPath + "] to [" + configPath + "]: " + e.getMessage(), e);
+				}
+			}
+		}
+		return configPath;
 	}
 	/** Put all the config entries into configEntryList */
 	private void initNestedClass(Class<?> configClass, String category)
